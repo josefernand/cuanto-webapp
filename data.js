@@ -45,14 +45,11 @@ window.CURRENCIES = {
 // Banderas disponibles (archivo en flags/<código>.svg)
 window.FLAGS = ['BRL', 'ARS', 'USD', 'PYG', 'EUR', 'UYU'];
 
-// Lugares predefinidos: moneda local + lista inicial
+// Lugares iniciales: moneda local + lista inicial (al agregar uno nuevo: su moneda, ARS y USD)
 window.PLACES = [
   { id: 'BR', name: 'Brasil', local: 'BRL', list: ['ARS', 'USD'] },
-  { id: 'PY', name: 'Paraguay', local: 'PYG', list: ['ARS', 'USD', 'BRL'] },
-  { id: 'AR', name: 'Argentina', local: 'ARS', list: ['USD', 'BRL', 'PYG'] },
-  { id: 'UY', name: 'Uruguay', local: 'UYU', list: ['ARS', 'USD', 'BRL'] },
-  { id: 'US', name: 'EE. UU.', local: 'USD', list: ['ARS', 'BRL'] },
-  { id: 'EU', name: 'Europa', local: 'EUR', list: ['ARS', 'USD'] }
+  { id: 'PY', name: 'Paraguay', local: 'PYG', list: ['ARS', 'USD'] },
+  { id: 'US', name: 'EE. UU.', local: 'USD', list: ['ARS'] }
 ];
 
 // Nombre del lugar para cada moneda (al agregar un lugar)

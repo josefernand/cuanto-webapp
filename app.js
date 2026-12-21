@@ -13,10 +13,16 @@
   const defaults = () => {
     const places = {};
     PLACES.forEach((p) => { places[p.id] = p.list.map((code) => ({ code, on: true })); });
-    return { placeId: 'BR', placeList: PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local })), places, manual: {}, src: null, amount: '' };
+    return { pv: 2, placeId: 'BR', placeList: PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local })), places, manual: {}, src: null, amount: '' };
   };
-  const S = Object.assign(defaults(), load(KEY, {}));
-  if (!Array.isArray(S.placeList) || S.placeList.length < 2) S.placeList = PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local }));
+  const saved = load(KEY, {});
+  const S = Object.assign(defaults(), saved);
+  if (saved.pv !== 2 || !Array.isArray(S.placeList) || S.placeList.length < 2) {
+    S.placeList = PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local }));
+    S.places = {}; PLACES.forEach((p) => { S.places[p.id] = p.list.map((code) => ({ code, on: true })); });
+    if (!S.placeList.some((p) => p.id === S.placeId)) { S.placeId = S.placeList[0].id; S.src = null; }
+    S.pv = 2;
+  }
   S.placeList.forEach((p) => {
     if (!S.places[p.id]) { const pre = PLACES.find((x) => x.id === p.id); S.places[p.id] = (pre ? pre.list : ['ARS', 'USD']).filter((c) => c !== p.local).map((code) => ({ code, on: true })); }
   });
@@ -164,7 +170,6 @@
     const n = parseFloat((S.amount || '0').replace(',', '.')) || 0;
     const ps = perUsd(src);
     const usd = ps ? n / ps : null;
-    const pencil = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
     $('rows').innerHTML = vis.map((code) => {
       const c = C[code] || { name: code, symbol: code, dec: 2 };
       const active = code === src;
@@ -182,9 +187,7 @@
         amount = fmtAmount(code, v);
         compactTxt = compact(v);
         const x = p / ps;
-        const from = x >= 1 ? src : code, to = x >= 1 ? code : src;
-        const txt = '1 ' + from + ' = ' + fmtRate(x >= 1 ? x : 1 / x) + ' ' + to;
-        sub = '<button class="rate-btn" data-from="' + from + '" data-to="' + to + '" aria-label="Editar tasa: ' + txt + '">' + txt + pencil + '</button>';
+        sub = '<span>' + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
       }
       const long = (c.symbol + amount).length > 12;
       return '<div class="row' + (active ? ' active' : '') + (long ? ' long' : '') + '">' +
@@ -233,8 +236,6 @@
   }
 
   $('rows').addEventListener('click', (e) => {
-    const r = e.target.closest('.rate-btn');
-    if (r) { openSheet(r.dataset.from, r.dataset.to); return; }
     const b = e.target.closest('.row-main');
     if (!b) return;
     S.src = b.dataset.code; S.amount = ''; persist(); renderRows();
@@ -409,19 +410,28 @@
     $('placesNote').textContent = editPlaces
       ? (canRemove ? 'Tocá un lugar para quitarlo. Tiene que haber al menos dos.' : 'Tiene que haber al menos dos lugares.')
       : 'La moneda local queda primera y lista para escribir. Cada lugar recuerda su propia lista.';
-    $('visibleTitle').textContent = 'Visibles en ' + p.name;
+    $('visibleTitle').textContent = 'Monedas en ' + p.name;
     const items = S.places[p.id].filter((i) => i.code !== p.local);
     const handle = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: var(--handle)" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+    $('editCurs').textContent = editCurs ? 'Listo' : 'Editar';
+    $('editCurs').setAttribute('aria-pressed', String(editCurs));
+    $('curList').classList.toggle('editing', editCurs);
+    $('searchCard').hidden = !editCurs;
+    $('cursNote').textContent = editCurs
+      ? 'Arrastrá para ordenar. Quitar la saca de la lista de ' + p.name + '; la podés volver a agregar.'
+      : 'Apagá las que no quieras ver ahora. Con Editar las ordenás, quitás o agregás.';
     $('curList').innerHTML =
-      '<div class="cur-row local"><span class="handle" aria-hidden="true"></span><span class="chip">' + p.local + flagImg(p.local, 'flag') + '</span><span class="mid"><span class="name">' + C[p.local].name + '</span><span class="local-note">Moneda local · de origen</span></span>' +
+      '<div class="cur-row local">' + (editCurs ? '<span class="handle" aria-hidden="true"></span>' : '') + '<span class="chip">' + p.local + flagImg(p.local, 'flag') + '</span><span class="mid"><span class="name">' + C[p.local].name + '</span><span class="local-note">Moneda local · de origen</span></span>' +
       '<span class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fija"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>' +
       items.map((i) =>
-        '<div class="cur-row' + (i.on ? '' : ' off') + '" data-code="' + i.code + '">' +
-        '<button class="handle" aria-label="Mover ' + C[i.code].name + ' (usá las flechas)">' + handle + '</button>' +
+        '<div class="cur-row' + (i.on || editCurs ? '' : ' off') + '" data-code="' + i.code + '">' +
+        (editCurs ? '<button class="handle" aria-label="Mover ' + C[i.code].name + ' (usá las flechas)">' + handle + '</button>' : '') +
         '<span class="chip">' + i.code + flagImg(i.code, 'flag') + '</span>' +
         '<span class="mid"><span class="name">' + C[i.code].name + '</span></span>' +
-        '<button class="switch" role="switch" aria-checked="' + i.on + '" aria-label="Mostrar ' + C[i.code].name + '"><span></span></button>' +
-        '<button class="remove" aria-label="Quitar ' + C[i.code].name + ' de la lista"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+        (editCurs
+          ? '<button class="remove" aria-label="Quitar ' + C[i.code].name + '">Quitar</button>'
+          : '<button class="switch" role="switch" aria-checked="' + i.on + '" aria-label="Mostrar ' + C[i.code].name + '"><span></span></button>') +
+        '</div>'
       ).join('');
     renderResults();
   }
@@ -438,8 +448,9 @@
       : '<div class="result muted">No hay más monedas con ese nombre</div>';
   }
 
-  let editPlaces = false;
+  let editPlaces = false, editCurs = false;
   $('editPlaces').addEventListener('click', () => { editPlaces = !editPlaces; renderMonedas(); });
+  $('editCurs').addEventListener('click', () => { editCurs = !editCurs; $('search').value = ''; renderMonedas(); });
   $('places').addEventListener('click', (e) => {
     if (e.target.closest('#addPlace')) { openPlacePicker(); return; }
     const b = e.target.closest('.place'); if (!b || b.disabled) return;
@@ -459,7 +470,7 @@
     if (rm) {
       const code = rm.closest('.cur-row').dataset.code;
       S.places[S.placeId] = S.places[S.placeId].filter((i) => i.code !== code);
-      persist(); render(); toast(C[code].name + ' quitado de ' + place().name);
+      persist(); render(); toast(C[code].name + ' quitada de ' + place().name);
       return;
     }
     const sw = e.target.closest('.switch'); if (!sw) return;
@@ -525,14 +536,15 @@
 
   // ---------- navegación ----------
   let view = 'conv', navInApp = false;
-  const VIEWS = { '': 'conv', '#tasas': 'tasas', '#monedas': 'monedas' };
+  const VIEWS = { '': 'conv', '#ajustes': 'ajustes', '#tasas': 'ajustes', '#monedas': 'ajustes' };
   function route() {
     view = VIEWS[location.hash] || 'conv';
-    editPlaces = false;
-    ['conv', 'tasas', 'monedas'].forEach((v) => { $('view-' + v).hidden = v !== view; });
+    editPlaces = false; editCurs = false;
+    ['conv', 'ajustes'].forEach((v) => { $('view-' + v).hidden = v !== view; });
     $('sheet').hidden = true; $('picker').hidden = true;
     window.scrollTo(0, 0);
     render();
+    if (location.hash === '#tasas') $('secTasas').scrollIntoView();
   }
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
@@ -569,8 +581,7 @@
   // ---------- render general ----------
   function render() {
     if (view === 'conv') { renderHeader(); renderRows(); }
-    else if (view === 'tasas') renderTasas();
-    else renderMonedas();
+    else { renderMonedas(); renderTasas(); }
   }
 
   window.addEventListener('online', () => { online = true; refresh(false); });

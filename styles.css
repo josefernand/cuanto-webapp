@@ -240,16 +240,10 @@ h2 { margin: 0; font: 800 28px/1.1 var(--display); letter-spacing: -0.6px; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* filas: botón principal + botón de tasa */
+/* filas: botón principal sobre el contenido */
 .row { position: relative; padding: 0; }
 .row-main { position: absolute; inset: 0; border: none; background: transparent; border-radius: 16px; padding: 0; }
 .row-body { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: inherit; padding: 12px 14px; pointer-events: none; }
-.rate-btn {
-  pointer-events: auto; border: none; background: transparent; font-size: 12px; color: var(--muted);
-  display: inline-flex; align-items: center; gap: 4px; padding: 6px 4px; margin: -6px -4px; border-radius: 8px;
-  text-decoration: underline dotted; text-underline-offset: 3px; white-space: nowrap;
-}
-.rate-btn:active { background: var(--press); }
 @media (max-height: 700px) { .row { padding: 0; } .row-body { padding: 9px 12px; } }
 
 /* hoja de tasa manual */
@@ -270,5 +264,11 @@ h2 { margin: 0; font: 800 28px/1.1 var(--display); letter-spacing: -0.6px; }
 .place:disabled { opacity: .55; }
 .place.add { border: 2px dashed var(--dash); background: transparent; color: var(--link); }
 .place.add .plus { font-size: 22px; line-height: 1; }
-.remove { width: 36px; height: 44px; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; flex: none; margin-right: -8px; }
+.remove { height: 36px; padding: 0 14px; border-radius: 10px; border: none; background: var(--warn-bg); color: var(--warn); font-size: 14px; font-weight: 700; flex: none; }
 .cur-row { gap: 8px; }
+
+h2.eyebrow { font: 600 13px/1.3 Inter, system-ui, sans-serif; letter-spacing: 1.2px; margin: 10px 0 0; }
+.section-head h2.eyebrow { margin: 0; }
+.section-head { margin-top: 10px; }
+.cur-row:not(:has(.handle)) { padding-left: 14px; }
+#view-ajustes .status-card .when { font-size: 24px; }
