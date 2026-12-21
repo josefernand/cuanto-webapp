@@ -53,7 +53,7 @@
     if (d === 0 && Math.abs(v) < 100) return 2;
     return d;
   };
-  const fmtAmount = (code, v) => nf(v, decFor(code, v));
+  const fmtAmount = (code, v) => (v === 0 ? '0' : nf(v, decFor(code, v)));
   const fmtRate = (x) => {
     if (x >= 100) return nf(x, x >= 1000 ? 0 : 1);
     if (x >= 1) return nf(x, 2);
