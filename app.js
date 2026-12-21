@@ -395,7 +395,7 @@
     ).join('');
     $('visibleTitle').textContent = 'Visibles en ' + p.name;
     const items = S.places[p.id].filter((i) => i.code !== p.local);
-    const handle = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#9AA096" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+    const handle = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: var(--handle)" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
     $('curList').innerHTML =
       '<div class="cur-row local"><span class="handle" aria-hidden="true"></span><span class="chip">' + p.local + flagImg(p.local, 'flag') + '</span><span class="mid"><span class="name">' + C[p.local].name + '</span><span class="local-note">Moneda local · de origen</span></span>' +
       '<span class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fija"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>' +
@@ -509,6 +509,25 @@
     }
   });
   window.addEventListener('hashchange', route);
+
+  // ---------- modo oscuro ----------
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    $('themeBtn').setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute('content', t === 'dark' ? '#0E110E' : '#F2F3EE');
+  }
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  $('themeBtn').addEventListener('click', () => {
+    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(t);
+    try { localStorage.setItem('cuanto:theme', t); } catch (e) { /* sin almacenamiento */ }
+  });
+  try {
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      if (!localStorage.getItem('cuanto:theme')) applyTheme(e.matches ? 'dark' : 'light');
+    });
+  } catch (e) { /* navegador viejo */ }
 
   // ---------- render general ----------
   function render() {

@@ -1,6 +1,6 @@
 // Service worker: guarda la app para usarla sin conexión.
 // Las tasas no pasan por acá: la app las guarda por su cuenta.
-const VERSION = 'cuanto-v2';
+const VERSION = 'cuanto-v3';
 const SHELL = [
   './', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
