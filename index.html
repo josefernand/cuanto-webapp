@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cuánto — conversor de monedas</title>
+<meta name="description" content="Convertí un precio a todas tus monedas a la vez: reales, pesos argentinos, dólares, guaraníes y más. Tasas actualizadas y editables.">
+<meta name="theme-color" content="#F2F3EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="cuánto">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- CONVERSOR -->
+  <section id="view-conv" class="view" aria-label="Conversor">
+    <header class="top">
+      <div class="brand">
+        <img src="icons/icon.svg" alt="" width="34" height="34">
+        <span class="word">cuánto</span>
+      </div>
+      <a href="#monedas" class="place-pill" id="placePill" aria-label="Lugar y monedas visibles">
+        <img id="placeFlag" alt="" class="flag-sm">
+        <span id="placeName">Brasil</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </a>
+    </header>
+
+    <a href="#tasas" class="status" id="status">
+      <span class="dot" id="statusDot"></span>
+      <span class="status-text" id="statusText">Cargando tasas…</span>
+      <span class="tag-manual" id="statusManual" hidden></span>
+    </a>
+
+    <div class="rows" id="rows"></div>
+
+    <a href="#monedas" class="add-row">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Agregar o quitar monedas
+    </a>
+
+    <div class="spacer"></div>
+
+    <div class="keypad" id="keypad" role="group" aria-label="Teclado numérico">
+      <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+      <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+      <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+      <button data-k="," aria-label="Coma decimal">,</button><button data-k="0">0</button>
+      <button data-k="del" aria-label="Borrar (mantené para borrar todo)">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- TASAS -->
+  <section id="view-tasas" class="view" aria-label="Tasas" hidden>
+    <header class="top left">
+      <a href="#" class="icon-btn back" aria-label="Volver al conversor">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <h1>Tasas</h1>
+    </header>
+
+    <div class="card status-card" id="statusCard">
+      <div class="online"><span class="dot" id="cardDot"></span><span id="cardState">En línea</span></div>
+      <div class="when" id="cardWhen">—</div>
+      <div class="muted small" id="cardDetail">—</div>
+      <button class="btn-dark" id="refreshBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+        <span>Actualizar ahora</span>
+      </button>
+      <p class="muted tiny" id="cardNote">Sin conexión se usan las últimas tasas guardadas.</p>
+    </div>
+
+    <div class="section-head">
+      <span class="eyebrow">Cuánto vale 1 USD</span>
+      <span class="muted tiny">Tocá para editar</span>
+    </div>
+    <div class="card list" id="rateList"></div>
+
+    <button class="card row-btn" id="resetAll">
+      <span>Restablecer todas a automáticas</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <p class="muted tiny credits">Fuentes: open.er-api.com (respaldo: currency-api). Peso argentino: dólar cripto de CriptoYa (respaldo: dolarapi.com).</p>
+  </section>
+
+  <!-- MONEDAS -->
+  <section id="view-monedas" class="view" aria-label="Lugar y monedas" hidden>
+    <header class="top left">
+      <a href="#" class="icon-btn back" aria-label="Volver al conversor">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <h1>Lugar y monedas</h1>
+    </header>
+
+    <span class="eyebrow">¿Dónde estás?</span>
+    <div class="places" id="places" role="radiogroup" aria-label="Lugar"></div>
+    <p class="muted tiny">La moneda local queda primera y lista para escribir. Cada lugar recuerda su propia lista.</p>
+
+    <span class="eyebrow" id="visibleTitle">Visibles</span>
+    <div class="card list" id="curList"></div>
+
+    <div class="card search">
+      <label class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <input id="search" type="search" placeholder="Buscar otra moneda" autocomplete="off" aria-label="Buscar otra moneda">
+      </label>
+      <div id="results"></div>
+    </div>
+
+    <div class="spacer"></div>
+    <a href="#" class="btn-dark big back">Listo</a>
+  </section>
+</div>
+
+<!-- TASA DEL COMERCIO -->
+<div class="sheet-wrap" id="sheet" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grabber"></div>
+    <h2 id="sheetTitle">Tasa del comercio</h2>
+    <p class="muted">Cargala tal como la dicen en el local.</p>
+    <div class="card eq">
+      <div class="eq-line">
+        <span class="big-num">1</span>
+        <button class="cur-pick" id="pickFrom"></button>
+        <span class="big-num muted">=</span>
+      </div>
+      <div class="eq-line">
+        <input id="rateInput" inputmode="decimal" autocomplete="off" aria-label="Valor de la tasa">
+        <button class="cur-pick tall" id="pickTo"></button>
+      </div>
+      <div class="eq-foot"><span class="muted" id="autoRate"></span><span class="diff" id="diff"></span></div>
+    </div>
+    <span class="muted small strong">¿Cuánto dura?</span>
+    <div class="segmented two" role="radiogroup" aria-label="Duración de la tasa" id="duration">
+      <button role="radio" data-d="keep">Hasta que la cambie</button>
+      <button role="radio" data-d="today">Solo hoy</button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-dark big" id="useRate">Usar esta tasa</button>
+      <button class="btn-plain" id="autoRateBtn">Volver a la automática</button>
+    </div>
+  </div>
+</div>
+
+<!-- SELECTOR DE MONEDA -->
+<div class="sheet-wrap" id="picker" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet tall-sheet" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="grabber"></div>
+    <h2 id="pickerTitle">Elegí moneda</h2>
+    <div class="card list" id="pickerList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
