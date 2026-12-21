@@ -54,3 +54,14 @@ window.PLACES = [
   { id: 'US', name: 'EE. UU.', local: 'USD', list: ['ARS', 'BRL'] },
   { id: 'EU', name: 'Europa', local: 'EUR', list: ['ARS', 'USD'] }
 ];
+
+// Nombre del lugar para cada moneda (al agregar un lugar)
+window.PLACE_NAMES = {
+  BRL: 'Brasil', PYG: 'Paraguay', ARS: 'Argentina', UYU: 'Uruguay', USD: 'EE. UU.', EUR: 'Europa',
+  CLP: 'Chile', BOB: 'Bolivia', PEN: 'Perú', COP: 'Colombia', MXN: 'México', GBP: 'Reino Unido',
+  CHF: 'Suiza', CAD: 'Canadá', AUD: 'Australia', NZD: 'Nueva Zelanda', JPY: 'Japón', CNY: 'China',
+  KRW: 'Corea del Sur', INR: 'India', THB: 'Tailandia', IDR: 'Indonesia', VND: 'Vietnam', ILS: 'Israel',
+  TRY: 'Turquía', ZAR: 'Sudáfrica', MAD: 'Marruecos', EGP: 'Egipto', AED: 'Emiratos', SEK: 'Suecia',
+  NOK: 'Noruega', DKK: 'Dinamarca', PLN: 'Polonia', CZK: 'Chequia', HUF: 'Hungría', CRC: 'Costa Rica',
+  DOP: 'Rep. Dominicana', GTQ: 'Guatemala', VES: 'Venezuela', CUP: 'Cuba'
+};

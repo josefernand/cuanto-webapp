@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const C = window.CURRENCIES, FLAGS = window.FLAGS, PLACES = window.PLACES;
+  const C = window.CURRENCIES, FLAGS = window.FLAGS, PLACES = window.PLACES, PLACE_NAMES = window.PLACE_NAMES;
   const $ = (id) => document.getElementById(id);
   const KEY = 'cuanto:v1', RKEY = 'cuanto:rates:v1';
   const STALE_MS = 30 * 60 * 1000;
@@ -13,10 +13,13 @@
   const defaults = () => {
     const places = {};
     PLACES.forEach((p) => { places[p.id] = p.list.map((code) => ({ code, on: true })); });
-    return { placeId: 'BR', places, manual: {}, src: null, amount: '' };
+    return { placeId: 'BR', placeList: PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local })), places, manual: {}, src: null, amount: '' };
   };
   const S = Object.assign(defaults(), load(KEY, {}));
-  PLACES.forEach((p) => { if (!S.places[p.id]) S.places[p.id] = p.list.map((code) => ({ code, on: true })); });
+  if (!Array.isArray(S.placeList) || S.placeList.length < 2) S.placeList = PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local }));
+  S.placeList.forEach((p) => {
+    if (!S.places[p.id]) { const pre = PLACES.find((x) => x.id === p.id); S.places[p.id] = (pre ? pre.list : ['ARS', 'USD']).filter((c) => c !== p.local).map((code) => ({ code, on: true })); }
+  });
   let R = load(RKEY, null); // { rates, sourceTime, fetchedAt, source, ars, arsTime, arsSource }
   let online = navigator.onLine, refreshing = false, lastError = false;
   const persist = () => save(KEY, S);
@@ -24,7 +27,7 @@
   // ---------- utilidades ----------
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const nf = (v, d) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
-  const place = () => PLACES.find((p) => p.id === S.placeId) || PLACES[0];
+  const place = () => S.placeList.find((p) => p.id === S.placeId) || S.placeList[0];
   const flag = (code) => FLAGS.includes(code) ? 'flags/' + code + '.svg' : null;
   const flagImg = (code, cls) => { const f = flag(code); return f ? '<img class="' + cls + '" src="' + f + '" alt="">' : ''; };
   const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -55,7 +58,7 @@
   };
   const fmtAmount = (code, v) => (v === 0 ? '0' : nf(v, decFor(code, v)));
   const fmtRate = (x) => {
-    if (x >= 100) return nf(x, x >= 1000 ? 0 : 1);
+    if (x >= 100) return x.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: x >= 1000 ? 0 : 1 });
     if (x >= 1) return nf(x, 2);
     return x.toLocaleString('es-AR', { maximumSignificantDigits: 3 });
   };
@@ -161,6 +164,7 @@
     const n = parseFloat((S.amount || '0').replace(',', '.')) || 0;
     const ps = perUsd(src);
     const usd = ps ? n / ps : null;
+    const pencil = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
     $('rows').innerHTML = vis.map((code) => {
       const c = C[code] || { name: code, symbol: code, dec: 2 };
       const active = code === src;
@@ -170,22 +174,26 @@
       if (active) {
         amount = typedDisplay(S.amount);
         compactTxt = S.amount ? 'precio que ves' : 'escribí el precio';
-        sub = 'tocá para volver a 0';
+        sub = '<span>tocá para volver a 0</span>';
       } else if (usd === null || !p) {
-        amount = '—'; compactTxt = ''; sub = 'sin tasa todavía';
+        amount = '—'; compactTxt = ''; sub = '<span>sin tasa todavía</span>';
       } else {
         const v = usd * p;
         amount = fmtAmount(code, v);
         compactTxt = compact(v);
         const x = p / ps;
-        sub = x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src;
+        const from = x >= 1 ? src : code, to = x >= 1 ? code : src;
+        const txt = '1 ' + from + ' = ' + fmtRate(x >= 1 ? x : 1 / x) + ' ' + to;
+        sub = '<button class="rate-btn" data-from="' + from + '" data-to="' + to + '" aria-label="Editar tasa: ' + txt + '">' + txt + pencil + '</button>';
       }
       const long = (c.symbol + amount).length > 12;
-      return '<button class="row' + (active ? ' active' : '') + (long ? ' long' : '') + '" data-code="' + code + '" aria-pressed="' + active + '" aria-label="' + c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Tocá para volver a cero' : '. Tocá para escribir en esta moneda') + '">' +
+      return '<div class="row' + (active ? ' active' : '') + (long ? ' long' : '') + '">' +
+        '<button class="row-main" data-code="' + code + '" aria-pressed="' + active + '" aria-label="' + c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Tocá para volver a cero' : '. Tocá para escribir en esta moneda') + '"></button>' +
+        '<span class="row-body">' +
         '<span class="chip">' + code + flagImg(code, 'flag') + '</span>' +
-        '<span class="mid"><span class="name">' + c.name + '</span><span class="sub">' + (manual ? '<span class="tag-manual">manual</span>' : '') + '<span>' + sub + '</span></span></span>' +
+        '<span class="mid"><span class="name">' + c.name + '</span><span class="sub">' + (manual ? '<span class="tag-manual">manual</span>' : '') + sub + '</span></span>' +
         '<span class="right"><span class="amount' + (active && !S.amount ? ' empty' : '') + '">' + c.symbol + ' ' + amount + (active ? '<span class="caret"></span>' : '') + '</span>' +
-        '<span class="compact">' + compactTxt + '</span></span></button>';
+        '<span class="compact">' + compactTxt + '</span></span></span></div>';
     }).join('');
   }
 
@@ -225,7 +233,9 @@
   }
 
   $('rows').addEventListener('click', (e) => {
-    const b = e.target.closest('.row');
+    const r = e.target.closest('.rate-btn');
+    if (r) { openSheet(r.dataset.from, r.dataset.to); return; }
+    const b = e.target.closest('.row-main');
     if (!b) return;
     S.src = b.dataset.code; S.amount = ''; persist(); renderRows();
   });
@@ -303,46 +313,42 @@
     S.manual = {}; persist(); render(); toast('Todas las tasas volvieron a automático');
   });
 
-  // ---------- hoja: tasa del comercio ----------
-  const sh = { from: null, to: null, dur: 'keep' };
-  const pickBtn = (code) => flagImg(code, '') + ' ' + code + ' <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  // ---------- hoja: tasa manual (simple) ----------
+  // "1 FROM = x TO". Se guarda como manual la moneda que no es USD (si ambas no lo son, la de destino).
+  const sh = { from: null, to: null };
   const target = () => (sh.to === 'USD' ? sh.from : sh.to);
-  const parseNum = (s) => {
-    s = String(s).trim().replace(/\s/g, '');
-    if (s.includes(',')) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
-    if (/^\d{1,3}(\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
-    return parseFloat(s);
+  const parseNum = (v) => {
+    v = String(v).trim().replace(/\s/g, '');
+    if (v.includes(',')) return parseFloat(v.replace(/\./g, '').replace(',', '.'));
+    if (/^\d{1,3}(\.\d{3})+$/.test(v)) return parseFloat(v.replace(/\./g, ''));
+    return parseFloat(v);
   };
+  const curLbl = (code) => flagImg(code, '') + '<b>' + code + '</b>';
 
   function openSheet(from, to) {
     sh.from = from; sh.to = to;
-    const m = manualFor(target());
-    sh.dur = m && m.until ? 'today' : 'keep';
     const cur = perUsd(to) && perUsd(from) ? perUsd(to) / perUsd(from) : null;
     $('rateInput').value = cur ? fmtRate(cur).replace(/\./g, '') : '';
+    $('fromLbl').innerHTML = curLbl(from);
+    $('toLbl').innerHTML = curLbl(to);
     updateSheet();
     $('sheet').hidden = false;
     setTimeout(() => { $('rateInput').focus(); $('rateInput').select(); }, 250);
   }
   function updateSheet() {
-    $('pickFrom').innerHTML = pickBtn(sh.from);
-    $('pickTo').innerHTML = pickBtn(sh.to);
-    $('pickFrom').setAttribute('aria-label', 'Moneda de origen: ' + sh.from);
-    $('pickTo').setAttribute('aria-label', 'Moneda de destino: ' + sh.to);
     const af = autoPerUsd(sh.from), at = autoPerUsd(sh.to);
     const auto = af && at ? at / af : null;
-    $('autoRate').textContent = auto ? 'Automática: 1 ' + sh.from + ' = ' + fmtRate(auto) + ' ' + sh.to : 'Sin tasa automática';
+    $('autoRate').textContent = auto ? 'Automática: ' + fmtRate(auto) : 'Sin tasa automática';
     const x = parseNum($('rateInput').value);
     if (auto && x > 0) {
       const d = (x / auto - 1) * 100;
-      $('diff').textContent = (d >= 0 ? '+' : '') + nf(d, 1) + ' %';
+      $('diff').textContent = Math.abs(d) < 0.05 ? 'igual a la automática' : (d >= 0 ? '+' : '') + nf(d, 1) + ' %';
     } else $('diff').textContent = '';
-    document.querySelectorAll('#duration button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.d === sh.dur)));
     $('autoRateBtn').hidden = !manualFor(target());
   }
   const closeSheet = (id) => { $(id).hidden = true; };
   $('rateInput').addEventListener('input', updateSheet);
-  $('duration').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { sh.dur = b.dataset.d; updateSheet(); } });
+  $('rateInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('useRate').click(); });
   $('useRate').addEventListener('click', () => {
     const x = parseNum($('rateInput').value);
     if (!(x > 0)) { toast('Escribí un valor mayor a 0'); $('rateInput').focus(); return; }
@@ -351,34 +357,34 @@
     let val;
     if (t === sh.to) { if (!pf) { toast('Falta la tasa de ' + sh.from); return; } val = x * pf; }
     else { if (!pt) { toast('Falta la tasa de ' + sh.to); return; } val = pt / x; }
-    S.manual[t] = { perUsd: val, until: sh.dur === 'today' ? today() : null };
+    S.manual[t] = { perUsd: val, until: null };
     persist(); closeSheet('sheet'); render();
-    toast('Tasa manual guardada para ' + t);
+    toast('Tasa guardada: 1 ' + sh.from + ' = ' + fmtRate(x) + ' ' + sh.to);
   });
   $('autoRateBtn').addEventListener('click', () => {
     delete S.manual[target()]; persist(); closeSheet('sheet'); render(); toast('Volvió a la tasa automática');
   });
 
-  // selector de moneda dentro de la hoja
-  let pickWhich = null;
-  const pickChoices = () => { const l = visible().slice(); if (!l.includes('USD')) l.push('USD'); return l; };
-  function openPicker(which) {
-    pickWhich = which;
-    $('pickerList').innerHTML = pickChoices().map((code) =>
-      '<button class="pick-row" data-code="' + code + '">' + (flag(code) ? flagImg(code, '') : '<span class="ph"></span>') + '<b>' + code + '</b><span>' + (C[code] ? C[code].name : code) + '</span></button>'
+  // selector para agregar un lugar
+  function openPlacePicker() {
+    const used = new Set(S.placeList.map((p) => p.local));
+    const codes = Object.keys(C).filter((c) => !used.has(c) && (!R || !R.rates || R.rates[c] || c === 'USD'));
+    $('pickerTitle').textContent = 'Agregar lugar';
+    $('pickerList').innerHTML = codes.map((code) =>
+      '<button class="pick-row" data-code="' + code + '">' + (flag(code) ? flagImg(code, '') : '<span class="ph"></span>') + '<span>' + (PLACE_NAMES[code] || C[code].name) + '</span><b>' + code + '</b></button>'
     ).join('');
     $('picker').hidden = false;
   }
-  $('pickFrom').addEventListener('click', () => openPicker('from'));
-  $('pickTo').addEventListener('click', () => openPicker('to'));
   $('pickerList').addEventListener('click', (e) => {
     const b = e.target.closest('.pick-row'); if (!b) return;
     const code = b.dataset.code;
-    if (pickWhich === 'from') { if (code === sh.to) sh.to = sh.from; sh.from = code; }
-    else { if (code === sh.from) sh.from = sh.to; sh.to = code; }
-    const cur = perUsd(sh.to) && perUsd(sh.from) ? perUsd(sh.to) / perUsd(sh.from) : null;
-    $('rateInput').value = cur ? fmtRate(cur).replace(/\./g, '') : '';
-    closeSheet('picker'); updateSheet();
+    let id = 'P' + code, n = 2;
+    while (S.placeList.some((p) => p.id === id)) id = 'P' + code + (n++);
+    S.placeList.push({ id, name: PLACE_NAMES[code] || C[code].name, local: code });
+    S.places[id] = ['ARS', 'USD'].filter((c) => c !== code).map((c) => ({ code: c, on: true }));
+    S.placeId = id; S.src = code; S.amount = '';
+    persist(); closeSheet('picker'); render();
+    toast((PLACE_NAMES[code] || C[code].name) + ' agregado');
   });
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => closeSheet(el.closest('.sheet-wrap').id)));
   document.addEventListener('keydown', (e) => {
@@ -390,9 +396,19 @@
   // ---------- vista monedas ----------
   function renderMonedas() {
     const p = place();
-    $('places').innerHTML = PLACES.map((x) =>
-      '<button class="place" role="radio" aria-checked="' + (x.id === p.id) + '" data-id="' + x.id + '">' + (flag(x.local) ? flagImg(x.local, '') : '<b>' + x.local + '</b>') + '<span>' + x.name + '</span></button>'
-    ).join('');
+    const canRemove = S.placeList.length > 2;
+    $('editPlaces').textContent = editPlaces ? 'Listo' : 'Editar';
+    $('editPlaces').setAttribute('aria-pressed', String(editPlaces));
+    $('places').classList.toggle('editing', editPlaces);
+    $('places').innerHTML = S.placeList.map((x) =>
+      '<button class="place" ' + (editPlaces ? '' : 'role="radio" aria-checked="' + (x.id === p.id) + '" ') + 'data-id="' + x.id + '"' +
+      (editPlaces ? ' aria-label="Quitar ' + x.name + '"' + (canRemove ? '' : ' disabled') : '') + '>' +
+      (flag(x.local) ? flagImg(x.local, '') : '<b class="code">' + x.local + '</b>') + '<span>' + x.name + '</span>' +
+      (editPlaces && canRemove ? '<span class="x" aria-hidden="true">×</span>' : '') + '</button>'
+    ).join('') + (editPlaces ? '<button class="place add" id="addPlace"><span class="plus">+</span><span>Agregar</span></button>' : '');
+    $('placesNote').textContent = editPlaces
+      ? (canRemove ? 'Tocá un lugar para quitarlo. Tiene que haber al menos dos.' : 'Tiene que haber al menos dos lugares.')
+      : 'La moneda local queda primera y lista para escribir. Cada lugar recuerda su propia lista.';
     $('visibleTitle').textContent = 'Visibles en ' + p.name;
     const items = S.places[p.id].filter((i) => i.code !== p.local);
     const handle = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="color: var(--handle)" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -404,7 +420,8 @@
         '<button class="handle" aria-label="Mover ' + C[i.code].name + ' (usá las flechas)">' + handle + '</button>' +
         '<span class="chip">' + i.code + flagImg(i.code, 'flag') + '</span>' +
         '<span class="mid"><span class="name">' + C[i.code].name + '</span></span>' +
-        '<button class="switch" role="switch" aria-checked="' + i.on + '" aria-label="Mostrar ' + C[i.code].name + '"><span></span></button></div>'
+        '<button class="switch" role="switch" aria-checked="' + i.on + '" aria-label="Mostrar ' + C[i.code].name + '"><span></span></button>' +
+        '<button class="remove" aria-label="Quitar ' + C[i.code].name + ' de la lista"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
       ).join('');
     renderResults();
   }
@@ -421,11 +438,30 @@
       : '<div class="result muted">No hay más monedas con ese nombre</div>';
   }
 
+  let editPlaces = false;
+  $('editPlaces').addEventListener('click', () => { editPlaces = !editPlaces; renderMonedas(); });
   $('places').addEventListener('click', (e) => {
-    const b = e.target.closest('.place'); if (!b) return;
+    if (e.target.closest('#addPlace')) { openPlacePicker(); return; }
+    const b = e.target.closest('.place'); if (!b || b.disabled) return;
+    if (editPlaces) {
+      if (S.placeList.length <= 2) { toast('Tiene que haber al menos dos lugares'); return; }
+      const gone = S.placeList.find((x) => x.id === b.dataset.id);
+      S.placeList = S.placeList.filter((x) => x.id !== b.dataset.id);
+      delete S.places[b.dataset.id];
+      if (S.placeId === b.dataset.id) { S.placeId = S.placeList[0].id; S.src = null; S.amount = ''; }
+      persist(); render(); toast(gone.name + ' quitado');
+      return;
+    }
     S.placeId = b.dataset.id; S.src = place().local; S.amount = ''; persist(); render();
   });
   $('curList').addEventListener('click', (e) => {
+    const rm = e.target.closest('.remove');
+    if (rm) {
+      const code = rm.closest('.cur-row').dataset.code;
+      S.places[S.placeId] = S.places[S.placeId].filter((i) => i.code !== code);
+      persist(); render(); toast(C[code].name + ' quitado de ' + place().name);
+      return;
+    }
     const sw = e.target.closest('.switch'); if (!sw) return;
     const code = sw.closest('.cur-row').dataset.code;
     const it = S.places[S.placeId].find((i) => i.code === code);
@@ -492,6 +528,7 @@
   const VIEWS = { '': 'conv', '#tasas': 'tasas', '#monedas': 'monedas' };
   function route() {
     view = VIEWS[location.hash] || 'conv';
+    editPlaces = false;
     ['conv', 'tasas', 'monedas'].forEach((v) => { $('view-' + v).hidden = v !== view; });
     $('sheet').hidden = true; $('picker').hidden = true;
     window.scrollTo(0, 0);

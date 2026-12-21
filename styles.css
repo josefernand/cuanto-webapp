@@ -239,3 +239,36 @@ h2 { margin: 0; font: 800 28px/1.1 var(--display); letter-spacing: -0.6px; }
   transition: all .2s; z-index: 20; max-width: 90vw; text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* filas: botón principal + botón de tasa */
+.row { position: relative; padding: 0; }
+.row-main { position: absolute; inset: 0; border: none; background: transparent; border-radius: 16px; padding: 0; }
+.row-body { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: inherit; padding: 12px 14px; pointer-events: none; }
+.rate-btn {
+  pointer-events: auto; border: none; background: transparent; font-size: 12px; color: var(--muted);
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 4px; margin: -6px -4px; border-radius: 8px;
+  text-decoration: underline dotted; text-underline-offset: 3px; white-space: nowrap;
+}
+.rate-btn:active { background: var(--press); }
+@media (max-height: 700px) { .row { padding: 0; } .row-body { padding: 9px 12px; } }
+
+/* hoja de tasa manual */
+.cur-lbl { height: 44px; padding: 0 12px; border-radius: 12px; background: var(--bg); display: flex; align-items: center; gap: 6px; font-size: 15px; flex: none; }
+.eq-line .cur-lbl:last-child { height: 64px; }
+.cur-lbl img { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ring); }
+
+/* lugares editables y quitar monedas */
+.link-btn { border: none; background: transparent; color: var(--link); font-size: 14px; font-weight: 700; padding: 10px 4px; margin: -10px -4px; }
+.place { position: relative; }
+.place .code { font-size: 12px; }
+.place .x {
+  position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--ink); color: var(--bg); font-size: 16px; line-height: 22px; font-weight: 700;
+}
+.places.editing .place { border: 2px dashed var(--dash); background: var(--card); color: var(--ink); }
+.places.editing .place img { filter: none; opacity: 1; }
+.place:disabled { opacity: .55; }
+.place.add { border: 2px dashed var(--dash); background: transparent; color: var(--link); }
+.place.add .plus { font-size: 22px; line-height: 1; }
+.remove { width: 36px; height: 44px; border: none; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; flex: none; margin-right: -8px; }
+.cur-row { gap: 8px; }
