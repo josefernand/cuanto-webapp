@@ -178,8 +178,8 @@
       let amount, compactTxt, sub;
       if (active) {
         amount = typedDisplay(S.amount);
-        compactTxt = S.amount ? 'precio que ves' : 'escribí el precio';
-        sub = '<span>tocá para volver a 0</span>';
+        compactTxt = compact(n);
+        sub = '';
       } else if (usd === null || !p) {
         amount = '—'; compactTxt = ''; sub = '<span>sin tasa todavía</span>';
       } else {
@@ -217,7 +217,7 @@
     let txt;
     if (!R) txt = refreshing ? 'Cargando tasas…' : 'Sin tasas: tocá para reintentar';
     else if (off) txt = 'Sin conexión · tasas de ' + whenLabel(R.sourceTime).toLowerCase();
-    else txt = 'Tasas de ' + whenLabel(R.sourceTime).toLowerCase() + ' · ' + (refreshing ? 'actualizando…' : ago(R.fetchedAt));
+    else txt = refreshing ? 'Actualizando tasas…' : 'Tasas de ' + whenLabel(R.sourceTime).toLowerCase();
     $('statusText').textContent = txt;
   }
 
