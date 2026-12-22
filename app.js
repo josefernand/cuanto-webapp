@@ -576,24 +576,7 @@
   });
   window.addEventListener('hashchange', route);
 
-  // ---------- modo oscuro ----------
-  function applyTheme(t) {
-    document.documentElement.dataset.theme = t;
-    $('themeBtn').setAttribute('aria-label', t === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-    const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', t === 'dark' ? '#0E110E' : '#F2F3EE');
-  }
-  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
-  $('themeBtn').addEventListener('click', () => {
-    const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    applyTheme(t);
-    try { localStorage.setItem('cuanto:theme', t); } catch (e) { /* sin almacenamiento */ }
-  });
-  try {
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-      if (!localStorage.getItem('cuanto:theme')) applyTheme(e.matches ? 'dark' : 'light');
-    });
-  } catch (e) { /* navegador viejo */ }
+  try { localStorage.removeItem('cuanto:theme'); } catch (e) { /* sin almacenamiento */ }
 
   // ---------- render general ----------
   function render() {
