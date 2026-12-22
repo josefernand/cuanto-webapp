@@ -171,7 +171,7 @@
     const n = parseFloat((S.amount || '0').replace(',', '.')) || 0;
     const ps = perUsd(src);
     const usd = ps ? n / ps : null;
-    $('rows').innerHTML = vis.map((code) => {
+    const data = vis.map((code) => {
       const c = C[code] || { name: code, symbol: code, dec: 2 };
       const active = code === src;
       const p = perUsd(code);
@@ -190,15 +190,40 @@
         const x = p / ps;
         sub = '<span>' + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
       }
-      const long = (c.symbol + amount).length > 12;
-      return '<div class="row' + (active ? ' active' : '') + (long ? ' long' : '') + '">' +
-        '<button class="row-main" data-code="' + code + '" aria-pressed="' + active + '" aria-label="' + c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Estás escribiendo en esta moneda' : '. Tocá para escribir en esta moneda') + '"></button>' +
-        '<span class="row-body">' +
-        '<span class="chip">' + code + flagImg(code, 'flag') + '</span>' +
-        '<span class="mid"><span class="name">' + c.name + '</span><span class="sub">' + (manual ? '<span class="tag-manual">manual</span>' : '') + sub + '</span></span>' +
-        '<span class="right"><span class="amount' + (active && !S.amount ? ' empty' : '') + '">' + c.symbol + ' ' + amount + (active ? '<span class="caret"></span>' : '') + '</span>' +
-        '<span class="compact">' + compactTxt + '</span></span></span></div>';
-    }).join('');
+      return {
+        code, active,
+        cls: 'row' + (active ? ' active' : '') + ((c.symbol + amount).length > 12 ? ' long' : ''),
+        label: c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Estás escribiendo en esta moneda' : '. Tocá para escribir en esta moneda'),
+        sub: (manual ? '<span class="tag-manual">manual</span>' : '') + sub,
+        right: '<span class="amount' + (active && !S.amount ? ' empty' : '') + '">' + c.symbol + ' ' + amount + (active ? '<span class="caret"></span>' : '') + '</span>' +
+          '<span class="compact">' + compactTxt + '</span>',
+        chip: '<span class="chip">' + code + flagImg(code, 'flag') + '</span>',
+        name: c.name
+      };
+    });
+    // Si las filas son las mismas, solo se cambian los textos: las banderas no se vuelven a cargar
+    const box = $('rows');
+    const key = vis.join(',');
+    if (box.dataset.key === key && box.children.length === data.length) {
+      data.forEach((d, i) => {
+        const row = box.children[i];
+        if (row.className !== d.cls) row.className = d.cls;
+        const btn = row.querySelector('.row-main');
+        btn.setAttribute('aria-pressed', d.active); btn.setAttribute('aria-label', d.label);
+        const subEl = row.querySelector('.sub'), rightEl = row.querySelector('.right');
+        if (subEl.innerHTML !== d.sub) subEl.innerHTML = d.sub;
+        if (rightEl.innerHTML !== d.right) rightEl.innerHTML = d.right;
+      });
+      return;
+    }
+    box.dataset.key = key;
+    box.innerHTML = data.map((d) =>
+      '<div class="' + d.cls + '">' +
+        '<button class="row-main" data-code="' + d.code + '" aria-pressed="' + d.active + '" aria-label="' + d.label + '"></button>' +
+        '<span class="row-body">' + d.chip +
+        '<span class="mid"><span class="name">' + d.name + '</span><span class="sub">' + d.sub + '</span></span>' +
+        '<span class="right">' + d.right + '</span></span></div>'
+    ).join('');
   }
 
   function renderHeader() {
@@ -240,7 +265,7 @@
   const toInput = (code, v) => {
     if (!(v > 0)) return '';
     let s = v.toFixed(Math.min(decFor(code, v), 2));
-    if (s.includes('.')) s = s.replace(/\.?0+$/, '');
+    s = s.replace(/\.0+$/, '');
     return s.replace('.', ',');
   };
 
@@ -350,7 +375,7 @@
     $('fromLbl').innerHTML = curLbl(from);
     $('toLbl').innerHTML = curLbl(to);
     updateSheet();
-    $('sheet').hidden = false;
+    $('sheet').hidden = false; syncLock();
     setTimeout(() => { $('rateInput').focus(); $('rateInput').select(); }, 250);
   }
   function updateSheet() {
@@ -364,7 +389,9 @@
     } else $('diff').textContent = '';
     $('autoRateBtn').hidden = !manualFor(target());
   }
-  const closeSheet = (id) => { $(id).hidden = true; };
+  // Mientras haya una hoja abierta, el contenido de atrás no se mueve
+  const syncLock = () => document.documentElement.classList.toggle('sheet-open', !$('sheet').hidden || !$('picker').hidden);
+  const closeSheet = (id) => { $(id).hidden = true; syncLock(); };
   $('rateInput').addEventListener('input', updateSheet);
   $('rateInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('useRate').click(); });
   $('useRate').addEventListener('click', () => {
@@ -391,7 +418,8 @@
     $('pickerList').innerHTML = codes.map((code) =>
       '<button class="pick-row" data-code="' + code + '">' + (flag(code) ? flagImg(code, '') : '<span class="ph"></span>') + '<span>' + (PLACE_NAMES[code] || C[code].name) + '</span><b>' + code + '</b></button>'
     ).join('');
-    $('picker').hidden = false;
+    $('picker').hidden = false; syncLock();
+    $('pickerList').scrollTop = 0;
   }
   $('pickerList').addEventListener('click', (e) => {
     const b = e.target.closest('.pick-row'); if (!b) return;
@@ -558,7 +586,7 @@
     view = VIEWS[location.hash] || 'conv';
     editPlaces = false; editCurs = false;
     ['conv', 'ajustes'].forEach((v) => { $('view-' + v).hidden = v !== view; });
-    $('sheet').hidden = true; $('picker').hidden = true;
+    $('sheet').hidden = true; $('picker').hidden = true; syncLock();
     window.scrollTo(0, 0);
     render();
     if (location.hash === '#tasas') $('secTasas').scrollIntoView();

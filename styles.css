@@ -213,6 +213,14 @@ h2 { margin: 0; font: 800 28px/1.1 var(--display); letter-spacing: -0.6px; }
   max-height: 92dvh; overflow-y: auto;
 }
 .tall-sheet { min-height: 60dvh; }
+html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: none; }
+.sheet-wrap { overscroll-behavior: contain; }
+.scrim { touch-action: none; }
+.sheet { overscroll-behavior: contain; }
+.sheet > * { flex-shrink: 0; }
+/* Selector de lugar: el título queda fijo y la lista scrollea sola */
+#picker .sheet { overflow: hidden; height: 80dvh; }
+#pickerList { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 @keyframes up { from { transform: translateY(40px); opacity: .4; } }
 @keyframes fade { from { opacity: 0; } }
 .grabber { align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--grab); }
@@ -228,7 +236,10 @@ h2 { margin: 0; font: 800 28px/1.1 var(--display); letter-spacing: -0.6px; }
 .diff { font-weight: 700; color: var(--warn); white-space: nowrap; }
 .sheet-actions { display: flex; flex-direction: column; gap: 6px; }
 .pick-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px; border: none; background: transparent; text-align: left; font-size: 15px; }
-.pick-row b { width: 44px; font-size: 13px; }
+.pick-row { flex-shrink: 0; }
+.pick-row span { flex: 1; }
+.pick-row .ph { flex: none; }
+.pick-row b { width: 44px; font-size: 13px; text-align: right; }
 .pick-row img { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ring); }
 .pick-row .ph { width: 22px; height: 22px; }
 
