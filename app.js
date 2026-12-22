@@ -283,28 +283,8 @@
 
   $('resetBtn').addEventListener('click', () => { press('clear'); haptic(); });
 
-  // Vibración corta al volver a cero. Android: Vibration API. iPhone (iOS 18+): Safari vibra
-  // al activar un interruptor nativo, así que se usa uno invisible.
-  const haptic = (() => {
-    let label = null;
-    return () => {
-      if (navigator.vibrate) { navigator.vibrate(15); return; }
-      try {
-        if (!label) {
-          const id = 'hapticSwitch';
-          const input = document.createElement('input');
-          input.type = 'checkbox'; input.id = id; input.setAttribute('switch', ''); input.tabIndex = -1;
-          input.setAttribute('aria-hidden', 'true');
-          label = document.createElement('label');
-          label.htmlFor = id; label.setAttribute('aria-hidden', 'true');
-          label.className = 'haptic';
-          label.appendChild(input);
-          document.body.appendChild(label);
-        }
-        label.click();
-      } catch (e) { /* sin vibración en este navegador */ }
-    };
-  })();
+  // Vibración corta al volver a cero (solo donde el navegador lo permite, como Android)
+  const haptic = () => { if (navigator.vibrate) navigator.vibrate(15); };
 
   let holdT = null, held = false;
   $('keypad').addEventListener('pointerdown', (e) => {
