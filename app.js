@@ -166,6 +166,7 @@
   }
 
   function renderRows() {
+    $('resetBtn').hidden = !S.amount;
     const { vis, src } = current();
     const n = parseFloat((S.amount || '0').replace(',', '.')) || 0;
     const ps = perUsd(src);
@@ -191,7 +192,7 @@
       }
       const long = (c.symbol + amount).length > 12;
       return '<div class="row' + (active ? ' active' : '') + (long ? ' long' : '') + '">' +
-        '<button class="row-main" data-code="' + code + '" aria-pressed="' + active + '" aria-label="' + c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Tocá para volver a cero' : '. Tocá para escribir en esta moneda') + '"></button>' +
+        '<button class="row-main" data-code="' + code + '" aria-pressed="' + active + '" aria-label="' + c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Estás escribiendo en esta moneda' : '. Tocá para escribir en esta moneda') + '"></button>' +
         '<span class="row-body">' +
         '<span class="chip">' + code + flagImg(code, 'flag') + '</span>' +
         '<span class="mid"><span class="name">' + c.name + '</span><span class="sub">' + (manual ? '<span class="tag-manual">manual</span>' : '') + sub + '</span></span>' +
@@ -235,11 +236,27 @@
     S.amount = a; persist(); renderRows();
   }
 
+  // Pasa un monto ya convertido al formato del teclado ("8,08"), sin decimales vacíos
+  const toInput = (code, v) => {
+    if (!(v > 0)) return '';
+    let s = v.toFixed(Math.min(decFor(code, v), 2));
+    if (s.includes('.')) s = s.replace(/\.?0+$/, '');
+    return s.replace('.', ',');
+  };
+
+  // Tocar otra moneda la vuelve la de origen y conserva el monto, convertido
   $('rows').addEventListener('click', (e) => {
     const b = e.target.closest('.row-main');
     if (!b) return;
-    S.src = b.dataset.code; S.amount = ''; persist(); renderRows();
+    const to = b.dataset.code, { src } = current();
+    if (to === src) return;
+    const n = parseFloat((S.amount || '0').replace(',', '.')) || 0;
+    const ps = perUsd(src), pt = perUsd(to);
+    S.amount = n && ps && pt ? toInput(to, n / ps * pt) : '';
+    S.src = to; persist(); renderRows();
   });
+
+  $('resetBtn').addEventListener('click', () => press('clear'));
 
   let holdT = null, held = false;
   $('keypad').addEventListener('pointerdown', (e) => {

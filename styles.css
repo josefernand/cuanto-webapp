@@ -41,7 +41,10 @@ a { color: var(--link); }
   min-height: 100dvh; display: flex; flex-direction: column; gap: 10px;
   padding: calc(14px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
 }
-.spacer { flex: 1; }
+.spacer { flex: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 52px; }
+.reset-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: none; border-radius: 999px; background: transparent; cursor: pointer; color: var(--faint); font: 600 13px Inter, sans-serif; margin-bottom: 2px; }
+.reset-btn:active { background: var(--card); color: var(--ink); }
+.reset-btn[hidden] { display: none; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .tiny { font-size: 12px; line-height: 1.45; margin: 0; }
