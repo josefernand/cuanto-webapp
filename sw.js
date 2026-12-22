@@ -2,7 +2,7 @@
 // Las tasas no pasan por acá: la app las guarda por su cuenta.
 // Archivos de la app: primero la red (para tener siempre la última versión);
 // si no hay conexión o tarda demasiado, lo guardado.
-const VERSION = 'cuanto-v9';
+const VERSION = 'cuanto-v10';
 const SHELL = [
   './', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
