@@ -1,6 +1,6 @@
 {
-  "name": "cuánto — conversor de monedas",
-  "short_name": "cuánto",
+  "name": "Cuanto",
+  "short_name": "Cuanto",
   "description": "Convertí un precio a todas tus monedas a la vez.",
   "lang": "es",
   "start_url": "./",
