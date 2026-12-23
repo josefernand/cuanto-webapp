@@ -230,7 +230,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .cur-pick { height: 44px; padding: 0 12px; border-radius: 12px; border: none; background: var(--bg); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: none; }
 .cur-pick.tall { height: 64px; }
 .cur-pick img { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ring); }
-#rateInput { flex: 1; height: 64px; border-radius: 14px; border: 2px solid var(--on-lime); background: var(--lime); padding: 0 14px; font: 700 34px var(--display); color: var(--on-lime); width: 100%; }
+#rateInput, #otherRate { flex: 1; height: 64px; border-radius: 14px; border: 2px solid var(--on-lime); background: var(--lime); padding: 0 14px; font: 700 34px var(--display); color: var(--on-lime); width: 100%; }
 .eq-foot { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .diff { font-weight: 700; color: var(--warn); white-space: nowrap; }
 .sheet-actions { display: flex; flex-direction: column; gap: 6px; }
@@ -297,3 +297,11 @@ h2.eyebrow { font: 600 13px/1.3 Inter, system-ui, sans-serif; letter-spacing: 1.
 /* Elegir billetera para Pix */
 .wallet-row { position: relative; cursor: pointer; }
 .wallet-row select { appearance: none; -webkit-appearance: none; background: transparent; border: none; color: var(--muted); font: 500 14px Inter, sans-serif; text-align: right; text-align-last: right; padding: 0; max-width: 55%; }
+
+/* Otro lugar */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.field input { height: 52px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); padding: 0 14px; font: 500 17px Inter, sans-serif; }
+.field input:focus { outline: none; border-color: var(--lime); }
+#otherCode { text-transform: uppercase; letter-spacing: 1px; width: 120px; }
+.pick-row .ph.plus { display: flex; align-items: center; justify-content: center; font: 600 20px Inter, sans-serif; color: var(--lime); }
+.other-row b { font-weight: 500; color: var(--muted); width: auto; }

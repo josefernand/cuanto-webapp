@@ -144,6 +144,22 @@
 </div>
 
 <!-- TASA MANUAL -->
+<div class="sheet-wrap" id="other" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="otherTitle">
+    <div class="grabber"></div>
+    <h2 id="otherTitle">Otro lugar</h2>
+    <p class="muted">Para un lugar que no está en la lista. La tasa la ponés vos.</p>
+    <label class="field"><span>Lugar</span><input id="otherName" autocomplete="off" enterkeyhint="next" placeholder="Por ejemplo, Vietnam" maxlength="24"></label>
+    <label class="field"><span>Código de la moneda</span><input id="otherCode" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="VND" maxlength="3"></label>
+    <div class="card eq">
+      <div class="eq-line"><span class="big-num">1</span><span class="cur-lbl">USD</span><span class="big-num muted">=</span></div>
+      <div class="eq-line"><input id="otherRate" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Cuánto vale 1 USD"><span class="cur-lbl" id="otherCodeLbl">···</span></div>
+      <div class="eq-foot"><span class="muted" id="otherHint"></span></div>
+    </div>
+    <div class="sheet-actions"><button class="btn-dark big" id="otherSave">Agregar</button></div>
+  </div>
+</div>
 <div class="sheet-wrap" id="sheet" hidden>
   <div class="scrim" data-close></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">

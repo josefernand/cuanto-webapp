@@ -3,7 +3,7 @@
 // Archivos de la app: primero lo guardado (abre al instante, con o sin conexión).
 // Cada publicación cambia VERSION: el navegador baja el service worker nuevo, que guarda
 // todos los archivos juntos, y la app se recarga una vez para usarlos.
-const VERSION = 'cuanto-v28';
+const VERSION = 'cuanto-v29';
 const SHELL = [
   './', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',

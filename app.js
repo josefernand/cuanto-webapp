@@ -25,6 +25,9 @@
     if (!S.placeList.some((p) => p.id === S.placeId)) { S.placeId = S.placeList[0].id; S.src = null; }
     S.pv = 2;
   }
+  // Monedas que agregó la persona con "Otro lugar": se suman al catálogo
+  if (!S.custom) S.custom = {};
+  Object.keys(S.custom).forEach((k) => { if (!C[k]) C[k] = S.custom[k]; });
   S.placeList.forEach((p) => {
     if (!S.places[p.id]) { const pre = PLACES.find((x) => x.id === p.id); S.places[p.id] = (pre ? pre.list : ['ARS', 'USD']).filter((c) => c !== p.local).map((code) => ({ code, on: true })); }
   });
@@ -450,7 +453,7 @@
     $('autoRateBtn').hidden = !manualFor(target());
   }
   // Mientras haya una hoja abierta, el contenido de atrás no se mueve
-  const syncLock = () => document.documentElement.classList.toggle('sheet-open', !$('sheet').hidden || !$('picker').hidden);
+  const syncLock = () => document.documentElement.classList.toggle('sheet-open', !$('sheet').hidden || !$('picker').hidden || !$('other').hidden);
   const closeSheet = (id) => { $(id).hidden = true; syncLock(); };
   $('rateInput').addEventListener('input', updateSheet);
   $('rateInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('useRate').click(); });
@@ -477,12 +480,14 @@
     $('pickerTitle').textContent = 'Agregar lugar';
     $('pickerList').innerHTML = codes.map((code) =>
       '<button class="pick-row" data-code="' + code + '">' + (flag(code) ? flagImg(code, '') : '<span class="ph"></span>') + '<span>' + (PLACE_NAMES[code] || C[code].name) + '</span><b>' + code + '</b></button>'
-    ).join('');
+    ).join('') +
+      '<button class="pick-row other-row" data-other="1"><span class="ph plus" aria-hidden="true">+</span><span>Otro lugar</span><b>tasa a mano</b></button>';
     $('picker').hidden = false; syncLock();
     $('pickerList').scrollTop = 0;
   }
   $('pickerList').addEventListener('click', (e) => {
     const b = e.target.closest('.pick-row'); if (!b) return;
+    if (b.dataset.other) { closeSheet('picker'); openOther(); return; }
     const code = b.dataset.code;
     let id = 'P' + code, n = 2;
     while (S.placeList.some((p) => p.id === id)) id = 'P' + code + (n++);
@@ -492,10 +497,44 @@
     persist(); closeSheet('picker'); render();
     toast((PLACE_NAMES[code] || C[code].name) + ' agregado');
   });
+  // Otro lugar: nombre, código de moneda y cuánto vale 1 USD (a mano)
+  function openOther() {
+    $('otherName').value = ''; $('otherCode').value = ''; $('otherRate').value = '';
+    updateOther();
+    $('other').hidden = false; syncLock();
+    setTimeout(() => $('otherName').focus(), 50);
+  }
+  function updateOther() {
+    const code = $('otherCode').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+    if ($('otherCode').value !== code) $('otherCode').value = code;
+    $('otherCodeLbl').textContent = code || '···';
+    const auto = code.length === 3 ? autoPerUsd(code) : null;
+    $('otherRate').placeholder = auto ? fmtRate(auto) : '0';
+    $('otherHint').textContent = auto ? 'Si lo dejás vacío, se usa la tasa automática: ' + fmtRate(auto) + '.' : 'Escribila como te la dicen en el lugar.';
+  }
+  $('otherCode').addEventListener('input', updateOther);
+  $('otherSave').addEventListener('click', () => {
+    const name = $('otherName').value.trim();
+    const code = $('otherCode').value.trim().toUpperCase();
+    const x = parseNum($('otherRate').value);
+    if (!name) { toast('Escribí el nombre del lugar'); $('otherName').focus(); return; }
+    if (!/^[A-Z]{3}$/.test(code)) { toast('El código de la moneda tiene 3 letras, por ejemplo VND'); $('otherCode').focus(); return; }
+    if (!(x > 0) && !autoPerUsd(code)) { toast('Escribí cuánto vale 1 USD en ' + code); $('otherRate').focus(); return; }
+    if (!C[code]) { S.custom[code] = { name, symbol: code, dec: 2 }; C[code] = S.custom[code]; }
+    if (x > 0) S.manual[code] = { perUsd: x, until: null };
+    let id = 'P' + code, n = 2;
+    while (S.placeList.some((p) => p.id === id)) id = 'P' + code + (n++);
+    S.placeList.push({ id, name, local: code });
+    S.places[id] = ['ARS', 'USD'].filter((c) => c !== code).map((c) => ({ code: c, on: true }));
+    S.placeId = id; S.src = code; S.amount = '';
+    persist(); closeSheet('other'); render();
+    toast(name + ' agregado');
+  });
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => closeSheet(el.closest('.sheet-wrap').id)));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!$('picker').hidden) closeSheet('picker');
+    if (!$('other').hidden) closeSheet('other');
+    else if (!$('picker').hidden) closeSheet('picker');
     else if (!$('sheet').hidden) closeSheet('sheet');
   });
 
