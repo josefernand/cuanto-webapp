@@ -3,11 +3,11 @@
 // Archivos de la app: primero lo guardado (abre al instante, con o sin conexión).
 // Cada publicación cambia VERSION: el navegador baja el service worker nuevo, que guarda
 // todos los archivos juntos, y la app se recarga una vez para usarlos.
-const VERSION = 'cuanto-v27';
+const VERSION = 'cuanto-v28';
 const SHELL = [
   './', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'flags/BRL.svg', 'flags/ARS.svg', 'flags/USD.svg', 'flags/PYG.svg', 'flags/EUR.svg', 'flags/UYU.svg'
+  ...['BRL', 'ARS', 'USD', 'PYG', 'EUR', 'UYU', 'CLP', 'BOB', 'PEN', 'COP', 'MXN', 'CRC', 'DOP', 'CAD', 'GBP', 'CHF', 'JPY', 'THB', 'AUD'].map((c) => 'flags/' + c + '.svg')
 ];
 
 self.addEventListener('install', (e) => {

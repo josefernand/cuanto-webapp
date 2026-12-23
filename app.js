@@ -473,7 +473,7 @@
   // selector para agregar un lugar
   function openPlacePicker() {
     const used = new Set(S.placeList.map((p) => p.local));
-    const codes = Object.keys(C).filter((c) => !used.has(c) && (!R || !R.rates || R.rates[c] || c === 'USD'));
+    const codes = Object.keys(PLACE_NAMES).filter((c) => C[c] && !used.has(c) && (!R || !R.rates || R.rates[c] || c === 'USD'));
     $('pickerTitle').textContent = 'Agregar lugar';
     $('pickerList').innerHTML = codes.map((code) =>
       '<button class="pick-row" data-code="' + code + '">' + (flag(code) ? flagImg(code, '') : '<span class="ph"></span>') + '<span>' + (PLACE_NAMES[code] || C[code].name) + '</span><b>' + code + '</b></button>'
