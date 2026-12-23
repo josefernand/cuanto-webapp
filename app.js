@@ -1,7 +1,11 @@
 (() => {
   'use strict';
 
-  const C = window.CURRENCIES, FLAGS = window.FLAGS, PLACES = window.PLACES, PLACE_NAMES = window.PLACE_NAMES;
+  const C = window.CURRENCIES, PAISES = window.PAISES;
+  // Monedas de todos los países de la lista: se suman al catálogo con nombre en español
+  Object.keys(window.MONEDAS_EXTRA).forEach((k) => {
+    if (!C[k]) C[k] = { name: window.MONEDAS_EXTRA[k][0], symbol: k, dec: window.MONEDAS_EXTRA[k][1] };
+  });
   const $ = (id) => document.getElementById(id);
   const KEY = 'cuanto:v1', RKEY = 'cuanto:rates:v1';
   const STALE_MS = 30 * 60 * 1000;
@@ -12,24 +16,23 @@
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
 
-  const defaults = () => {
-    const places = {};
-    PLACES.forEach((p) => { places[p.id] = p.list.map((code) => ({ code, on: true })); });
-    return { pv: 2, placeId: 'BR', placeList: PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local })), places, manual: {}, src: null, amount: '' };
-  };
+  // Sin lugares guardados, la app arranca preguntando "¿Dónde estás?"
+  const defaults = () => ({ pv: 2, placeId: null, placeList: [], places: {}, manual: {}, src: null, amount: '' });
   const saved = load(KEY, {});
   const S = Object.assign(defaults(), saved);
-  if (saved.pv !== 2 || !Array.isArray(S.placeList) || S.placeList.length < 2) {
-    S.placeList = PLACES.map((p) => ({ id: p.id, name: p.name, local: p.local }));
-    S.places = {}; PLACES.forEach((p) => { S.places[p.id] = p.list.map((code) => ({ code, on: true })); });
-    if (!S.placeList.some((p) => p.id === S.placeId)) { S.placeId = S.placeList[0].id; S.src = null; }
-    S.pv = 2;
-  }
+  if (!Array.isArray(S.placeList)) S.placeList = [];
+  if (!S.places) S.places = {};
   // Monedas que agregó la persona con "Otro lugar": se suman al catálogo
   if (!S.custom) S.custom = {};
   Object.keys(S.custom).forEach((k) => { if (!C[k]) C[k] = S.custom[k]; });
   S.placeList.forEach((p) => {
-    if (!S.places[p.id]) { const pre = PLACES.find((x) => x.id === p.id); S.places[p.id] = (pre ? pre.list : ['ARS', 'USD']).filter((c) => c !== p.local).map((code) => ({ code, on: true })); }
+    if (!S.places[p.id]) S.places[p.id] = ['ARS', 'USD'].filter((c) => c !== p.local).map((code) => ({ code, on: true }));
+    // Lugares guardados antes de que existiera la búsqueda: se les busca la bandera
+    if (p.iso === undefined) {
+      const main = { USD: 'us', EUR: 'eu', GBP: 'gb', AUD: 'au', CHF: 'ch' }[p.local];
+      const m = PAISES.find((x) => x.name === p.name) || (main && { iso: main }) || PAISES.find((x) => x.cur === p.local);
+      p.iso = m ? m.iso : null;
+    }
   });
   if (!S.wallet) S.wallet = 'mercadopago';
   let R = load(RKEY, null); // { rates, sourceTime, fetchedAt, source, ars, arsTime, arsSource, pix, oficial }
@@ -40,8 +43,14 @@
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const nf = (v, d) => v.toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
   const place = () => S.placeList.find((p) => p.id === S.placeId) || S.placeList[0];
-  const flag = (code) => FLAGS.includes(code) ? 'flags/' + code + '.svg' : null;
+  // Banderas circulares de circle-flags (MIT), con versión fija; el service worker las guarda
+  const FLAG_CDN = 'https://cdn.jsdelivr.net/npm/circle-flags@2.8.3/flags/';
+  const CUR_ISO = { USD: 'us', EUR: 'eu', GBP: 'gb', AUD: 'au', CHF: 'ch', DKK: 'dk', ILS: 'il', XOF: 'sn', XAF: 'cm', XPF: 'pf', ANG: 'cw' };
+  PAISES.forEach((p) => { if (!CUR_ISO[p.cur]) CUR_ISO[p.cur] = p.iso; });
+  const isoFlag = (iso) => iso ? FLAG_CDN + iso + '.svg' : null;
+  const flag = (code) => isoFlag(CUR_ISO[code]);
   const flagImg = (code, cls) => { const f = flag(code); return f ? '<img class="' + cls + '" src="' + f + '" alt="">' : ''; };
+  const placeFlagUrl = (p) => p.iso ? isoFlag(p.iso) : (p.iso === null ? null : flag(p.local));
   const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
   // Billeteras para pagar con Pix (datos de CriptoYa): nombre que se muestra
@@ -278,9 +287,9 @@
   function renderHeader() {
     const p = place();
     $('placeName').textContent = p.name;
-    const f = flag(p.local);
+    const f = placeFlagUrl(p);
     $('placeFlag').hidden = !f;
-    if (f) $('placeFlag').src = f;
+    if (f && $('placeFlag').getAttribute('src') !== f) $('placeFlag').src = f;
 
     const st = $('status'), dot = $('statusDot');
     const nManual = Object.keys(S.manual).filter((k) => manualFor(k)).length;
@@ -352,7 +361,7 @@
   $('keypad').addEventListener('contextmenu', (e) => e.preventDefault());
 
   document.addEventListener('keydown', (e) => {
-    if (view !== 'conv' || !$('sheet').hidden || !$('picker').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (view !== 'conv' || !$('sheet').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     if (/^[0-9]$/.test(e.key)) press(e.key);
     else if (e.key === ',' || e.key === '.') press(',');
     else if (e.key === 'Backspace') press('del');
@@ -453,7 +462,7 @@
     $('autoRateBtn').hidden = !manualFor(target());
   }
   // Mientras haya una hoja abierta, el contenido de atrás no se mueve
-  const syncLock = () => document.documentElement.classList.toggle('sheet-open', !$('sheet').hidden || !$('picker').hidden || !$('other').hidden);
+  const syncLock = () => document.documentElement.classList.toggle('sheet-open', !$('sheet').hidden);
   const closeSheet = (id) => { $(id).hidden = true; syncLock(); };
   $('rateInput').addEventListener('input', updateSheet);
   $('rateInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('useRate').click(); });
@@ -473,86 +482,27 @@
     delete S.manual[target()]; persist(); closeSheet('sheet'); render(); toast('Volvió a la tasa automática');
   });
 
-  // selector para agregar un lugar
-  function openPlacePicker() {
-    const used = new Set(S.placeList.map((p) => p.local));
-    const codes = Object.keys(PLACE_NAMES).filter((c) => C[c] && !used.has(c) && (!R || !R.rates || R.rates[c] || c === 'USD'));
-    $('pickerTitle').textContent = 'Agregar lugar';
-    $('pickerList').innerHTML = codes.map((code) =>
-      '<button class="pick-row" data-code="' + code + '">' + (flag(code) ? flagImg(code, '') : '<span class="ph"></span>') + '<span>' + (PLACE_NAMES[code] || C[code].name) + '</span><b>' + code + '</b></button>'
-    ).join('') +
-      '<button class="pick-row other-row" data-other="1"><span class="ph plus" aria-hidden="true">+</span><span>Otro lugar</span><b>tasa a mano</b></button>';
-    $('picker').hidden = false; syncLock();
-    $('pickerList').scrollTop = 0;
-  }
-  $('pickerList').addEventListener('click', (e) => {
-    const b = e.target.closest('.pick-row'); if (!b) return;
-    if (b.dataset.other) { closeSheet('picker'); openOther(); return; }
-    const code = b.dataset.code;
-    let id = 'P' + code, n = 2;
-    while (S.placeList.some((p) => p.id === id)) id = 'P' + code + (n++);
-    S.placeList.push({ id, name: PLACE_NAMES[code] || C[code].name, local: code });
-    S.places[id] = ['ARS', 'USD'].filter((c) => c !== code).map((c) => ({ code: c, on: true }));
-    S.placeId = id; S.src = code; S.amount = '';
-    persist(); closeSheet('picker'); render();
-    toast((PLACE_NAMES[code] || C[code].name) + ' agregado');
-  });
-  // Otro lugar: nombre, código de moneda y cuánto vale 1 USD (a mano)
-  function openOther() {
-    $('otherName').value = ''; $('otherCode').value = ''; $('otherRate').value = '';
-    updateOther();
-    $('other').hidden = false; syncLock();
-    setTimeout(() => $('otherName').focus(), 50);
-  }
-  function updateOther() {
-    const code = $('otherCode').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
-    if ($('otherCode').value !== code) $('otherCode').value = code;
-    $('otherCodeLbl').textContent = code || '···';
-    const auto = code.length === 3 ? autoPerUsd(code) : null;
-    $('otherRate').placeholder = auto ? fmtRate(auto) : '0';
-    $('otherHint').textContent = auto ? 'Si lo dejás vacío, se usa la tasa automática: ' + fmtRate(auto) + '.' : 'Escribila como te la dicen en el lugar.';
-  }
-  $('otherCode').addEventListener('input', updateOther);
-  $('otherSave').addEventListener('click', () => {
-    const name = $('otherName').value.trim();
-    const code = $('otherCode').value.trim().toUpperCase();
-    const x = parseNum($('otherRate').value);
-    if (!name) { toast('Escribí el nombre del lugar'); $('otherName').focus(); return; }
-    if (!/^[A-Z]{3}$/.test(code)) { toast('El código de la moneda tiene 3 letras, por ejemplo VND'); $('otherCode').focus(); return; }
-    if (!(x > 0) && !autoPerUsd(code)) { toast('Escribí cuánto vale 1 USD en ' + code); $('otherRate').focus(); return; }
-    if (!C[code]) { S.custom[code] = { name, symbol: code, dec: 2 }; C[code] = S.custom[code]; }
-    if (x > 0) S.manual[code] = { perUsd: x, until: null };
-    let id = 'P' + code, n = 2;
-    while (S.placeList.some((p) => p.id === id)) id = 'P' + code + (n++);
-    S.placeList.push({ id, name, local: code });
-    S.places[id] = ['ARS', 'USD'].filter((c) => c !== code).map((c) => ({ code: c, on: true }));
-    S.placeId = id; S.src = code; S.amount = '';
-    persist(); closeSheet('other'); render();
-    toast(name + ' agregado');
-  });
   document.querySelectorAll('[data-close]').forEach((el) => el.addEventListener('click', () => closeSheet(el.closest('.sheet-wrap').id)));
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!$('other').hidden) closeSheet('other');
-    else if (!$('picker').hidden) closeSheet('picker');
-    else if (!$('sheet').hidden) closeSheet('sheet');
+    if (!$('sheet').hidden) closeSheet('sheet');
   });
 
   // ---------- vista monedas ----------
   function renderMonedas() {
     const p = place();
-    const canRemove = S.placeList.length > 2;
+    const canRemove = S.placeList.length > 1;
     $('editPlaces').textContent = editPlaces ? 'Listo' : 'Editar';
     $('editPlaces').setAttribute('aria-pressed', String(editPlaces));
     $('places').classList.toggle('editing', editPlaces);
     $('places').innerHTML = S.placeList.map((x) =>
       '<button class="place" ' + (editPlaces ? '' : 'role="radio" aria-checked="' + (x.id === p.id) + '" ') + 'data-id="' + x.id + '"' +
       (editPlaces ? ' aria-label="Quitar ' + x.name + '"' + (canRemove ? '' : ' disabled') : '') + '>' +
-      (flag(x.local) ? flagImg(x.local, '') : '<b class="code">' + x.local + '</b>') + '<span>' + x.name + '</span>' +
+      (placeFlagUrl(x) ? '<img src="' + placeFlagUrl(x) + '" alt="">' : '<b class="code">' + x.local + '</b>') + '<span>' + x.name + '</span>' +
       (editPlaces && canRemove ? '<span class="x" aria-hidden="true">×</span>' : '') + '</button>'
     ).join('') + (editPlaces ? '<button class="place add" id="addPlace"><span class="plus">+</span><span>Agregar</span></button>' : '');
     $('placesNote').textContent = editPlaces
-      ? (canRemove ? 'Tocá un lugar para quitarlo. Tiene que haber al menos dos.' : 'Tiene que haber al menos dos lugares.')
+      ? (canRemove ? 'Tocá un lugar para quitarlo.' : 'Tiene que quedar al menos un lugar.')
       : 'La moneda local queda primera y lista para escribir. Cada lugar recuerda su propia lista.';
     $('visibleTitle').textContent = 'Monedas en ' + p.name;
     const items = S.places[p.id].filter((i) => i.code !== p.local);
@@ -596,10 +546,10 @@
   $('editPlaces').addEventListener('click', () => { editPlaces = !editPlaces; renderMonedas(); });
   $('editCurs').addEventListener('click', () => { editCurs = !editCurs; $('search').value = ''; renderMonedas(); });
   $('places').addEventListener('click', (e) => {
-    if (e.target.closest('#addPlace')) { openPlacePicker(); return; }
+    if (e.target.closest('#addPlace')) { navInApp = true; location.hash = '#lugar'; return; }
     const b = e.target.closest('.place'); if (!b || b.disabled) return;
     if (editPlaces) {
-      if (S.placeList.length <= 2) { toast('Tiene que haber al menos dos lugares'); return; }
+      if (S.placeList.length <= 1) { toast('Tiene que quedar al menos un lugar'); return; }
       const gone = S.placeList.find((x) => x.id === b.dataset.id);
       S.placeList = S.placeList.filter((x) => x.id !== b.dataset.id);
       delete S.places[b.dataset.id];
@@ -678,14 +628,165 @@
   $('curList').addEventListener('pointerup', endDrag);
   $('curList').addEventListener('pointercancel', endDrag);
 
+  // ---------- elegir lugar: primer uso y "Agregar lugar" ----------
+  // El nombre de la marca en la vista de bienvenida es el mismo dibujo que el del conversor
+  $('lugarWord').outerHTML = document.querySelector('#view-conv .word').outerHTML.replace('class="word"', 'class="word" id="lugarWord"');
+  const PRESETS = ['br', 'uy', 'cl', 'py'];
+  // El teléfono sabe su zona horaria sin pedir permiso: sirve para sugerir el primer atajo
+  const TZ_ISO = (() => {
+    let tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* sin zona horaria */ }
+    if (/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Maceio|Araguaina|Santarem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Noronha|Eirunepe)$/.test(tz)) return 'br';
+    if (tz === 'America/Montevideo') return 'uy';
+    if (tz === 'America/Santiago' || tz === 'America/Punta_Arenas') return 'cl';
+    if (tz === 'America/Asuncion') return 'py';
+    return null;
+  })();
+  const byIso = (iso) => PAISES.find((p) => p.iso === iso);
+  let lugarMode = 'inicio', pending = null;
+
+  function lev(s, t) {
+    const d = Array.from({ length: t.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= s.length; i++) {
+      let prev = d[0]; d[0] = i;
+      for (let j = 1; j <= t.length; j++) {
+        const tmp = d[j];
+        d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (s[i - 1] === t[j - 1] ? 0 : 1));
+        prev = tmp;
+      }
+    }
+    return d[t.length];
+  }
+  // Encuentra aunque falten tildes, esté a medias o tenga un error de tipeo
+  function searchCountries(q) {
+    const used = new Set(S.placeList.map((p) => p.iso).filter(Boolean));
+    const hits = [];
+    PAISES.forEach((p) => {
+      if (used.has(p.iso)) return;
+      const n = norm(p.name);
+      let s = 0;
+      if (n.startsWith(q)) s = 100;
+      else if (n.split(/[\s-]+/).some((w) => w.startsWith(q))) s = 85;
+      else if (p.alias.some((x) => x.startsWith(q) || x.split(' ').some((w) => w.startsWith(q)))) s = 75;
+      else if (q.length >= 3 && n.includes(q)) s = 60;
+      else if (q.length === 3 && norm(p.cur) === q) s = 55;
+      else if (q.length >= 3 && p.alias.some((x) => x.includes(q))) s = 50;
+      else if ((q.length >= 4 && lev(q, n.slice(0, q.length)) <= 1) || (q.length >= 5 && p.alias.some((x) => lev(q, x.slice(0, q.length)) <= 1))) s = 30;
+      if (s) hits.push({ p, s });
+    });
+    return hits.sort((x, y) => y.s - x.s || x.p.name.localeCompare(y.p.name, 'es')).slice(0, 8).map((h) => h.p);
+  }
+  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  function highlight(name, q) {
+    const i = norm(name).indexOf(q);
+    if (i < 0 || !q) return esc(name);
+    return esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length));
+  }
+  const curLine = (code) => (C[code] ? C[code].name : code) + ' · ' + code;
+
+  function renderLugar() {
+    const inicio = lugarMode === 'inicio';
+    $('lugarBack').hidden = inicio && !pending; $('lugarBrand').hidden = !inicio || !!pending;
+    $('lugarTitle').textContent = inicio ? '¿Dónde estás?' : 'Agregar lugar';
+    $('lugarSub').hidden = !inicio;
+    $('lugarPick').hidden = !!pending; $('lugarRate').hidden = !pending;
+    if (pending) return;
+    const used = new Set(S.placeList.map((p) => p.iso));
+    let presets = PRESETS.filter((iso) => !used.has(iso));
+    if (TZ_ISO && presets.includes(TZ_ISO)) presets = [TZ_ISO].concat(presets.filter((x) => x !== TZ_ISO));
+    $('presets').classList.toggle('chips', !inicio);
+    $('presets').innerHTML = presets.map((iso) => {
+      const p = byIso(iso), sug = inicio && iso === TZ_ISO;
+      return '<button class="preset' + (sug ? ' sug' : '') + '" data-iso="' + iso + '">' +
+        (sug ? '<span class="badge">Por tu hora</span>' : '') +
+        '<img src="' + isoFlag(iso) + '" alt="">' +
+        '<span class="pn"><b>' + p.name + '</b>' + (inicio ? '<span>' + curLine(p.cur) + '</span>' : '') + '</span></button>';
+    }).join('');
+    renderPlaceResults();
+  }
+  function renderPlaceResults() {
+    const raw = $('placeSearch').value.trim(), q = norm(raw);
+    $('presets').hidden = !!q;
+    if (!q) { $('placeResults').hidden = true; $('notFound').hidden = true; return; }
+    const hits = searchCountries(q);
+    $('placeResults').hidden = !hits.length; $('notFound').hidden = !!hits.length;
+    if (hits.length) {
+      $('placeResults').innerHTML = hits.map((p) =>
+        '<button class="pick-row result-row" data-iso="' + p.iso + '"><img src="' + isoFlag(p.iso) + '" alt="">' +
+        '<span class="rn"><b>' + highlight(p.name, q) + '</b><span>' + (C[p.cur] ? C[p.cur].name : p.cur) + '</span></span><b class="rc">' + p.cur + '</b></button>'
+      ).join('');
+    } else {
+      $('nfText').textContent = 'No encontramos “' + raw + '”.';
+      $('nfTitle').textContent = 'Agregar “' + raw + '” a mano';
+      $('nfSave').textContent = lugarMode === 'inicio' ? 'Empezar' : 'Agregar';
+    }
+  }
+  // Agrega el lugar y abre el conversor en su moneda
+  function addPlace(name, code, iso, rate) {
+    let id = 'P' + (iso || code).toUpperCase(), n = 2;
+    while (S.placeList.some((p) => p.id === id)) id = 'P' + (iso || code).toUpperCase() + (n++);
+    S.placeList.push({ id, name, local: code, iso: iso || null });
+    S.places[id] = ['ARS', 'USD'].filter((c) => c !== code).map((c) => ({ code: c, on: true }));
+    if (rate > 0) S.manual[code] = { perUsd: rate, until: null };
+    const first = lugarMode === 'inicio';
+    S.placeId = id; S.src = code; S.amount = '';
+    persist(); pending = null; $('placeSearch').value = '';
+    navInApp = false;
+    history.replaceState(null, '', location.pathname + location.search); route();
+    if (!first) toast(name + ' agregado');
+  }
+  function choose(p) {
+    // Sin tasas todavía (primer uso sin conexión): se agrega igual y la tasa llega después
+    if (!R || !R.rates || autoPerUsd(p.cur)) { addPlace(p.name, p.cur, p.iso); return; }
+    pending = p;
+    $('lrFlag').src = isoFlag(p.iso); $('lrName').textContent = p.name; $('lrCur').textContent = curLine(p.cur);
+    $('lrCode').textContent = p.cur; $('lrRate').value = '';
+    $('lrSave').textContent = lugarMode === 'inicio' ? 'Empezar' : 'Agregar';
+    renderLugar(); window.scrollTo(0, 0);
+    setTimeout(() => $('lrRate').focus(), 60);
+  }
+  $('presets').addEventListener('click', (e) => { const b = e.target.closest('.preset'); if (b) choose(byIso(b.dataset.iso)); });
+  $('placeResults').addEventListener('click', (e) => { const b = e.target.closest('.result-row'); if (b) choose(byIso(b.dataset.iso)); });
+  $('placeSearch').addEventListener('input', renderPlaceResults);
+  $('lrSave').addEventListener('click', () => {
+    const x = parseNum($('lrRate').value);
+    if (!(x > 0)) { toast('Escribí cuánto vale 1 USD en ' + pending.cur); $('lrRate').focus(); return; }
+    addPlace(pending.name, pending.cur, pending.iso, x);
+  });
+  $('lrRate').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('lrSave').click(); });
+  // No lo encontramos: nombre como lo escribió, moneda opcional y tasa
+  $('nfSave').addEventListener('click', () => {
+    const name = $('placeSearch').value.trim().replace(/^./, (ch) => ch.toUpperCase());
+    const curName = $('nfCur').value.trim();
+    const x = parseNum($('nfRate').value);
+    if (!(x > 0)) { toast('Escribí cuánto vale 1 USD allá'); $('nfRate').focus(); return; }
+    const base = norm(curName || name).toUpperCase().replace(/[^A-Z]/g, '').padEnd(3, 'X').slice(0, 3);
+    let code = base, n = 1;
+    while (C[code]) code = base.slice(0, 2) + (n++);
+    S.custom[code] = { name: curName ? curName.replace(/^./, (ch) => ch.toUpperCase()) : 'Moneda de ' + name, symbol: code, dec: 2 };
+    C[code] = S.custom[code];
+    $('nfCur').value = ''; $('nfRate').value = '';
+    addPlace(name, code, null, x);
+  });
+  $('nfRate').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('nfSave').click(); });
+  // Volver: desde la tasa manual vuelve a la búsqueda; si no, a Ajustes
+  $('lugarBack').addEventListener('click', (e) => {
+    if (pending) { e.preventDefault(); e.stopPropagation(); pending = null; renderLugar(); return; }
+    $('placeSearch').value = '';
+  });
+
   // ---------- navegación ----------
   let view = 'conv', navInApp = false;
-  const VIEWS = { '': 'conv', '#ajustes': 'ajustes', '#tasas': 'ajustes', '#monedas': 'ajustes' };
+  const VIEWS = { '': 'conv', '#ajustes': 'ajustes', '#tasas': 'ajustes', '#monedas': 'ajustes', '#lugar': 'lugar' };
   function route() {
     view = VIEWS[location.hash] || 'conv';
+    // Sin lugares todavía: primero hay que elegir dónde estás
+    if (!S.placeList.length) { view = 'lugar'; lugarMode = 'inicio'; }
+    else if (view === 'lugar' && lugarMode === 'inicio') { lugarMode = 'agregar'; pending = null; }
+    if (view !== 'lugar') pending = null;
     editPlaces = false; editCurs = false;
-    ['conv', 'ajustes'].forEach((v) => { $('view-' + v).hidden = v !== view; });
-    $('sheet').hidden = true; $('picker').hidden = true; syncLock();
+    ['conv', 'ajustes', 'lugar'].forEach((v) => { $('view-' + v).hidden = v !== view; });
+    $('sheet').hidden = true; syncLock();
     window.scrollTo(0, 0);
     render();
     if (location.hash === '#tasas') $('secTasas').scrollIntoView();
@@ -707,7 +808,8 @@
 
   // ---------- render general ----------
   function render() {
-    if (view === 'conv') { renderHeader(); renderRows(); }
+    if (view === 'lugar') renderLugar();
+    else if (view === 'conv') { renderHeader(); renderRows(); }
     else { renderMonedas(); renderTasas(); }
   }
 

@@ -81,6 +81,46 @@
   </section>
 
   <!-- AJUSTES -->
+  <!-- ELEGIR LUGAR: primer uso y "Agregar lugar" en Ajustes -->
+  <section id="view-lugar" class="view" aria-labelledby="lugarTitle" hidden>
+    <header class="top left lugar-top">
+      <a href="#ajustes" class="icon-btn back" id="lugarBack" aria-label="Volver a Ajustes">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <div class="brand" id="lugarBrand"><img src="icons/icon.svg" width="34" height="34" alt=""><svg class="word" id="lugarWord" role="img" aria-label="cuánto"></svg></div>
+    </header>
+
+    <div id="lugarPick">
+      <h1 class="lugar-h1" id="lugarTitle">¿Dónde estás?</h1>
+      <p class="muted lugar-sub" id="lugarSub">Elegí el lugar y empezá a convertir. Después podés sumar otros.</p>
+      <div class="presets" id="presets"></div>
+      <label class="search-box">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="placeSearch" type="search" placeholder="Buscar otro país" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Buscar un país">
+      </label>
+      <div class="card list results-list" id="placeResults" hidden></div>
+      <div id="notFound" hidden>
+        <div class="card nf-msg"><span id="nfText"></span><span class="muted">Revisá cómo está escrito, o cargalo a mano.</span></div>
+        <div class="card nf-form">
+          <b class="nf-title" id="nfTitle"></b>
+          <label class="field"><span>Moneda <em>(opcional, como la llamen allá)</em></span><input id="nfCur" autocomplete="off" placeholder="Por ejemplo, dírham" maxlength="24"></label>
+          <div class="nf-rate"><b>1 USD =</b><input id="nfRate" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Cuánto vale 1 USD"></div>
+          <button class="btn-dark big" id="nfSave">Empezar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="lugarRate" hidden>
+      <div class="lr-head"><img id="lrFlag" class="flag-lg" alt=""><div><b id="lrName"></b><span class="muted" id="lrCur"></span></div></div>
+      <div class="warn-box">No hay una tasa automática para esta moneda. Escribila como te la dicen allá.</div>
+      <div class="card eq">
+        <div class="eq-line"><span class="big-num">1</span><span class="cur-lbl">USD</span><span class="big-num muted">=</span></div>
+        <div class="eq-line"><input id="lrRate" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Cuánto vale 1 USD"><span class="cur-lbl" id="lrCode"></span></div>
+      </div>
+      <button class="btn-dark big" id="lrSave">Empezar</button>
+    </div>
+  </section>
+
   <section id="view-ajustes" class="view" aria-label="Ajustes" hidden>
     <header class="top left">
       <a href="#" class="icon-btn back" aria-label="Volver al conversor">
@@ -144,22 +184,6 @@
 </div>
 
 <!-- TASA MANUAL -->
-<div class="sheet-wrap" id="other" hidden>
-  <div class="scrim" data-close></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="otherTitle">
-    <div class="grabber"></div>
-    <h2 id="otherTitle">Otro lugar</h2>
-    <p class="muted">Para un lugar que no está en la lista. La tasa la ponés vos.</p>
-    <label class="field"><span>Lugar</span><input id="otherName" autocomplete="off" enterkeyhint="next" placeholder="Por ejemplo, Vietnam" maxlength="24"></label>
-    <label class="field"><span>Código de la moneda</span><input id="otherCode" autocomplete="off" autocapitalize="characters" enterkeyhint="next" placeholder="VND" maxlength="3"></label>
-    <div class="card eq">
-      <div class="eq-line"><span class="big-num">1</span><span class="cur-lbl">USD</span><span class="big-num muted">=</span></div>
-      <div class="eq-line"><input id="otherRate" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="Cuánto vale 1 USD"><span class="cur-lbl" id="otherCodeLbl">···</span></div>
-      <div class="eq-foot"><span class="muted" id="otherHint"></span></div>
-    </div>
-    <div class="sheet-actions"><button class="btn-dark big" id="otherSave">Agregar</button></div>
-  </div>
-</div>
 <div class="sheet-wrap" id="sheet" hidden>
   <div class="scrim" data-close></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -185,19 +209,10 @@
   </div>
 </div>
 
-<!-- SELECTOR DE MONEDA -->
-<div class="sheet-wrap" id="picker" hidden>
-  <div class="scrim" data-close></div>
-  <div class="sheet tall-sheet" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
-    <div class="grabber"></div>
-    <h2 id="pickerTitle">Agregar lugar</h2>
-    <div class="card list" id="pickerList"></div>
-  </div>
-</div>
-
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
+<script src="paises.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

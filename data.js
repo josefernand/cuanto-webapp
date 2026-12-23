@@ -42,21 +42,7 @@ window.CURRENCIES = {
   CUP: { name: 'Peso cubano', symbol: '$MN', dec: 0 }
 };
 
-// Banderas disponibles (archivo en flags/<código>.svg)
-window.FLAGS = ['BRL', 'ARS', 'USD', 'PYG', 'EUR', 'UYU', 'CLP', 'BOB', 'PEN', 'COP', 'MXN', 'CRC', 'DOP', 'CAD', 'GBP', 'CHF', 'JPY', 'THB', 'AUD'];
 
 // Lugares iniciales: moneda local + lista inicial (al agregar uno nuevo: su moneda, ARS y USD)
-window.PLACES = [
-  { id: 'BR', name: 'Brasil', local: 'BRL', list: ['ARS', 'USD'] },
-  { id: 'PY', name: 'Paraguay', local: 'PYG', list: ['ARS', 'USD'] },
-  { id: 'US', name: 'EE. UU.', local: 'USD', list: ['ARS'] }
-];
 
 // Nombre del lugar para cada moneda (al agregar un lugar)
-// Lugares para elegir: los destinos de viaje más comunes, no todos los países
-window.PLACE_NAMES = {
-  BRL: 'Brasil', PYG: 'Paraguay', ARS: 'Argentina', UYU: 'Uruguay', CLP: 'Chile', BOB: 'Bolivia',
-  PEN: 'Perú', COP: 'Colombia', MXN: 'México', CRC: 'Costa Rica', DOP: 'Rep. Dominicana',
-  USD: 'EE. UU.', CAD: 'Canadá', EUR: 'Europa', GBP: 'Reino Unido', CHF: 'Suiza',
-  JPY: 'Japón', THB: 'Tailandia', AUD: 'Australia'
-};

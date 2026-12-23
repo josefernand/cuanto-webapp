@@ -230,7 +230,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .cur-pick { height: 44px; padding: 0 12px; border-radius: 12px; border: none; background: var(--bg); font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: none; }
 .cur-pick.tall { height: 64px; }
 .cur-pick img { width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 0 0 1px var(--ring); }
-#rateInput, #otherRate { flex: 1; height: 64px; border-radius: 14px; border: 2px solid var(--on-lime); background: var(--lime); padding: 0 14px; font: 700 34px var(--display); color: var(--on-lime); width: 100%; }
+#rateInput { flex: 1; height: 64px; border-radius: 14px; border: 2px solid var(--on-lime); background: var(--lime); padding: 0 14px; font: 700 34px var(--display); color: var(--on-lime); width: 100%; }
 .eq-foot { display: flex; justify-content: space-between; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
 .diff { font-weight: 700; color: var(--warn); white-space: nowrap; }
 .sheet-actions { display: flex; flex-direction: column; gap: 6px; }
@@ -298,10 +298,57 @@ h2.eyebrow { font: 600 13px/1.3 Inter, system-ui, sans-serif; letter-spacing: 1.
 .wallet-row { position: relative; cursor: pointer; }
 .wallet-row select { appearance: none; -webkit-appearance: none; background: transparent; border: none; color: var(--muted); font: 500 14px Inter, sans-serif; text-align: right; text-align-last: right; padding: 0; max-width: 55%; }
 
-/* Otro lugar */
+/* ---------- Elegir lugar ---------- */
+.lugar-top .brand { display: flex; align-items: center; gap: 10px; }
+.lugar-top .brand img { border-radius: 8px; }
+.lugar-h1 { margin: 26px 0 8px; font: 800 34px/1.05 var(--display); letter-spacing: -0.8px; }
+.lugar-sub { margin: 0 0 18px; font-size: 15px; line-height: 1.45; }
+#view-lugar:not([hidden]) .lugar-h1:only-child { margin-top: 6px; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.presets[hidden] { display: none; }
+.preset { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 20px; background: var(--card); border: 2px solid transparent; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.preset img { width: 44px; height: 44px; }
+.preset .pn { display: flex; flex-direction: column; gap: 2px; }
+.preset .pn b { font-size: 17px; }
+.preset .pn span { font-size: 13px; color: var(--muted); }
+.preset.sug { border-color: var(--lime); }
+.preset .badge { font-size: 11px; font-weight: 700; color: var(--on-lime); background: var(--lime); border-radius: 999px; padding: 3px 8px; }
+.preset:active { transform: scale(0.98); }
+/* en "Agregar lugar", los atajos son píldoras */
+.presets.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.presets.chips .preset { flex-direction: row; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; border: none; }
+.presets.chips .preset img { width: 30px; height: 30px; }
+.presets.chips .preset .pn b { font-size: 15px; font-weight: 600; }
+.search-box { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--card); color: var(--muted); }
+.search-box:focus-within { border-color: var(--lime); }
+.search-box input { flex: 1; min-width: 0; height: 100%; border: none; background: transparent; color: var(--ink); font: 500 17px Inter, sans-serif; outline: none; }
+.search-box input::placeholder { color: var(--muted); }
+.search-box input::-webkit-search-cancel-button { filter: invert(1) opacity(.5); }
+.results-list { margin-top: 14px; }
+.result-row { width: 100%; }
+.result-row img { width: 30px; height: 30px; flex: none; }
+.result-row .rn { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left; }
+.result-row .rn b { font-size: 16px; font-weight: 600; }
+.result-row .rn span { font-size: 13px; color: var(--muted); }
+.result-row mark { background: none; color: var(--lime); }
+.result-row .rc { font-size: 13px; }
+#notFound { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+#notFound[hidden] { display: none; }
+.nf-msg { padding: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; }
+.nf-msg .muted { font-size: 14px; }
+.nf-form { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.nf-title { font-size: 16px; font-weight: 600; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.field input { height: 52px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--card); color: var(--ink); padding: 0 14px; font: 500 17px Inter, sans-serif; }
+.field input { height: 48px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 12px; font: 500 16px Inter, sans-serif; }
 .field input:focus { outline: none; border-color: var(--lime); }
-#otherCode { text-transform: uppercase; letter-spacing: 1px; width: 120px; }
-.pick-row .ph.plus { display: flex; align-items: center; justify-content: center; font: 600 20px Inter, sans-serif; color: var(--lime); }
-.other-row b { font-weight: 500; color: var(--muted); width: auto; }
+.field em { font-style: normal; font-weight: 400; }
+.nf-rate { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.nf-rate input { flex: 1; min-width: 0; height: 52px; border-radius: 12px; border: 2px solid var(--on-lime); background: var(--lime); color: var(--on-lime); padding: 0 12px; font: 700 22px var(--display); }
+#lugarRate { display: flex; flex-direction: column; gap: 16px; margin-top: 18px; }
+#lugarRate[hidden] { display: none; }
+.lr-head { display: flex; align-items: center; gap: 14px; }
+.flag-lg { width: 52px; height: 52px; flex: none; }
+.lr-head > div { display: flex; flex-direction: column; gap: 2px; }
+.lr-head b { font: 800 30px var(--display); letter-spacing: -0.6px; }
+.warn-box { background: var(--warn-bg); color: var(--warn); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45; }
+#lrRate { flex: 1; height: 64px; border-radius: 14px; border: 2px solid var(--on-lime); background: var(--lime); padding: 0 14px; font: 700 34px var(--display); color: var(--on-lime); width: 100%; }
