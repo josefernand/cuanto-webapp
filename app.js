@@ -5,6 +5,8 @@
   const $ = (id) => document.getElementById(id);
   const KEY = 'cuanto:v1', RKEY = 'cuanto:rates:v1';
   const STALE_MS = 30 * 60 * 1000;
+  // Hay que pedir tasas si no hay, si son viejas o si las guardó una versión sin Pix ni dólar oficial
+  const due = () => !R || Date.now() - R.fetchedAt > STALE_MS || !R.oficial || !R.pix;
 
   // ---------- almacenamiento ----------
   const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } };
@@ -660,12 +662,12 @@
   window.addEventListener('online', () => { online = true; refresh(false); });
   window.addEventListener('offline', () => { online = false; render(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') { if (!R || Date.now() - R.fetchedAt > STALE_MS) refresh(false); else render(); }
+    if (document.visibilityState === 'visible') { if (due()) refresh(false); else render(); }
   });
   setInterval(() => { if (document.visibilityState === 'visible') render(); }, 60000);
 
   route();
-  if (!R || Date.now() - R.fetchedAt > STALE_MS) refresh(false);
+  if (due()) refresh(false);
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     // Si llega una versión nueva de la app, recargar una vez para no mezclar archivos viejos y nuevos.
