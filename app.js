@@ -495,14 +495,15 @@
     $('editPlaces').textContent = editPlaces ? 'Listo' : 'Editar';
     $('editPlaces').setAttribute('aria-pressed', String(editPlaces));
     $('places').classList.toggle('editing', editPlaces);
-    $('places').innerHTML = S.placeList.map((x) =>
-      '<button class="place" ' + (editPlaces ? '' : 'role="radio" aria-checked="' + (x.id === p.id) + '" ') + 'data-id="' + x.id + '"' +
-      (editPlaces ? ' aria-label="Quitar ' + x.name + '"' + (canRemove ? '' : ' disabled') : '') + '>' +
-      (placeFlagUrl(x) ? '<img src="' + placeFlagUrl(x) + '" alt="">' : '<b class="code">' + x.local + '</b>') + '<span>' + x.name + '</span>' +
-      (editPlaces && canRemove ? '<span class="x" aria-hidden="true">×</span>' : '') + '</button>'
-    ).join('') + (editPlaces ? '<button class="place add" id="addPlace"><span class="plus">+</span><span>Agregar</span></button>' : '');
-    $('placesNote').textContent = editPlaces
-      ? (canRemove ? 'Tocá un lugar para quitarlo.' : 'Tiene que quedar al menos un lugar.')
+    const PLUS = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5v9M1.5 6h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const MINUS = '<span class="minus" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 5h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></span>';
+    $('places').innerHTML = S.placeList.map((x) => {
+      const pic = editPlaces && canRemove ? MINUS : (placeFlagUrl(x) ? '<img src="' + placeFlagUrl(x) + '" alt="">' : '<b class="code">' + x.local + '</b>');
+      return '<button class="place' + (x.id === p.id ? ' sel' : '') + '" ' + (editPlaces ? '' : 'role="radio" aria-checked="' + (x.id === p.id) + '" ') + 'data-id="' + x.id + '"' +
+        (editPlaces ? ' aria-label="Quitar ' + x.name + '"' + (canRemove ? '' : ' disabled') : '') + '>' + pic + '<span>' + x.name + '</span></button>';
+    }).join('') + '<button class="place add" id="addPlace"><span class="plus">' + PLUS + '</span><span>Agregar</span></button>';
+    $('placesNote').innerHTML = editPlaces
+      ? (canRemove ? 'Tocá <span class="neg">–</span> para quitar un lugar.' : 'Tiene que quedar al menos un lugar.')
       : 'La moneda local queda primera y lista para escribir. Cada lugar recuerda su propia lista.';
     $('visibleTitle').textContent = 'Monedas en ' + p.name;
     const items = S.places[p.id].filter((i) => i.code !== p.local);
@@ -510,10 +511,14 @@
     $('editCurs').textContent = editCurs ? 'Listo' : 'Editar';
     $('editCurs').setAttribute('aria-pressed', String(editCurs));
     $('curList').classList.toggle('editing', editCurs);
-    $('searchCard').hidden = !editCurs;
-    $('cursNote').textContent = editCurs
-      ? 'Arrastrá para ordenar. Quitar la saca de la lista de ' + p.name + '; la podés volver a agregar.'
-      : 'Apagá las que no quieras ver ahora. Con Editar las ordenás, quitás o agregás.';
+    $('cursNote').innerHTML = editCurs
+      ? 'Arrastrá ⠿ para ordenar. Tocá <span class="neg">–</span> para quitarla de la lista de ' + p.name + '.'
+      : 'Apagá las que no quieras ver ahora. Con Editar las ordenás o las quitás.';
+    const slot = editCurs ? '<span class="handle" aria-hidden="true"></span>' : '';
+    const addRows = adding
+      ? '<div class="cur-row add-search">' + slot + '<span class="chip ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></span>' +
+        '<input id="search" type="search" placeholder="Nombre o código" autocomplete="off" aria-label="Buscar moneda para agregar"><button class="link-btn" id="closeAdd">Cerrar</button></div><div id="results"></div>'
+      : '<button class="cur-row add-cur" id="addCur">' + slot + '<span class="chip ic plus">' + PLUS + '</span><span class="mid"><span class="name">Agregar moneda</span></span></button>';
     $('curList').innerHTML =
       '<div class="cur-row local">' + (editCurs ? '<span class="handle" aria-hidden="true"></span>' : '') + '<span class="chip">' + p.local + flagImg(p.local, 'flag') + '</span><span class="mid"><span class="name">' + C[p.local].name + '</span><span class="local-note">Moneda local · de origen</span></span>' +
       '<span class="lock"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Fija"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span></div>' +
@@ -523,28 +528,30 @@
         '<span class="chip">' + i.code + flagImg(i.code, 'flag') + '</span>' +
         '<span class="mid"><span class="name">' + C[i.code].name + '</span></span>' +
         (editCurs
-          ? '<button class="remove" aria-label="Quitar ' + C[i.code].name + '">Quitar</button>'
+          ? '<button class="remove" aria-label="Quitar ' + C[i.code].name + '">' + MINUS + '</button>'
           : '<button class="switch" role="switch" aria-checked="' + i.on + '" aria-label="Mostrar ' + C[i.code].name + '"><span></span></button>') +
         '</div>'
-      ).join('');
+      ).join('') + addRows;
     renderResults();
   }
 
   function renderResults() {
-    const q = norm($('search').value.trim());
+    if (!adding) return;
+    const raw = $('search').value.trim(), q = norm(raw);
     const p = place();
     if (!q) { $('results').innerHTML = ''; return; }
+    const hl = (t) => { const i = norm(t).indexOf(q); return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); };
     const have = new Set([p.local].concat(S.places[p.id].map((i) => i.code)));
     const hits = Object.keys(C).filter((code) => !have.has(code) && (!R || !R.rates || R.rates[code] || code === 'USD') &&
       (norm(code).includes(q) || norm(C[code].name).includes(q))).slice(0, 8);
     $('results').innerHTML = hits.length
-      ? hits.map((code) => '<button class="result" data-code="' + code + '"><b>' + code + '</b><span>' + C[code].name + '</span><span class="plus" aria-hidden="true">+</span></button>').join('')
-      : '<div class="result muted">No hay más monedas con ese nombre</div>';
+      ? hits.map((code) => '<button class="cur-row result" data-code="' + code + '">' + (editCurs ? '<span class="handle" aria-hidden="true"></span>' : '') + '<span class="chip">' + code + '</span><span class="mid"><span class="name">' + hl(C[code].name) + '</span></span><span class="add-txt">Agregar</span></button>').join('')
+      : '<div class="cur-row result muted">No hay más monedas con ese nombre</div>';
   }
 
-  let editPlaces = false, editCurs = false;
+  let editPlaces = false, editCurs = false, adding = false;
   $('editPlaces').addEventListener('click', () => { editPlaces = !editPlaces; renderMonedas(); });
-  $('editCurs').addEventListener('click', () => { editCurs = !editCurs; $('search').value = ''; renderMonedas(); });
+  $('editCurs').addEventListener('click', () => { editCurs = !editCurs; adding = false; renderMonedas(); });
   $('places').addEventListener('click', (e) => {
     if (e.target.closest('#addPlace')) { navInApp = true; location.hash = '#lugar'; return; }
     const b = e.target.closest('.place'); if (!b || b.disabled) return;
@@ -560,6 +567,15 @@
     S.placeId = b.dataset.id; S.src = place().local; S.amount = ''; persist(); render();
   });
   $('curList').addEventListener('click', (e) => {
+    if (e.target.closest('#addCur')) { adding = true; renderMonedas(); $('search').focus(); return; }
+    if (e.target.closest('#closeAdd')) { adding = false; renderMonedas(); return; }
+    const add = e.target.closest('.result[data-code]');
+    if (add) {
+      S.places[S.placeId].push({ code: add.dataset.code, on: true });
+      adding = false; persist(); render();
+      toast(C[add.dataset.code].name + ' agregada');
+      return;
+    }
     const rm = e.target.closest('.remove');
     if (rm) {
       const code = rm.closest('.cur-row').dataset.code;
@@ -572,13 +588,8 @@
     const it = S.places[S.placeId].find((i) => i.code === code);
     it.on = !it.on; persist(); render();
   });
-  $('search').addEventListener('input', renderResults);
-  $('results').addEventListener('click', (e) => {
-    const b = e.target.closest('.result[data-code]'); if (!b) return;
-    S.places[S.placeId].push({ code: b.dataset.code, on: true });
-    $('search').value = ''; persist(); render();
-    toast(C[b.dataset.code].name + ' agregado');
-  });
+  $('curList').addEventListener('input', (e) => { if (e.target.id === 'search') renderResults(); });
+  $('curList').addEventListener('keydown', (e) => { if (e.target.id === 'search' && e.key === 'Escape') { adding = false; renderMonedas(); } });
 
   // reordenar: arrastrar desde la manija, o flechas con el teclado
   const moveItem = (code, delta) => {
@@ -784,7 +795,7 @@
     if (!S.placeList.length) { view = 'lugar'; lugarMode = 'inicio'; }
     else if (view === 'lugar' && lugarMode === 'inicio') { lugarMode = 'agregar'; pending = null; }
     if (view !== 'lugar') pending = null;
-    editPlaces = false; editCurs = false;
+    editPlaces = false; editCurs = false; adding = false;
     ['conv', 'ajustes', 'lugar'].forEach((v) => { $('view-' + v).hidden = v !== view; });
     $('sheet').hidden = true; syncLock();
     window.scrollTo(0, 0);
