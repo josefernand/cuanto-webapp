@@ -53,16 +53,11 @@
     if (code === 'USD') return 1;
     if (!R || !R.rates) return null;
     if (code === 'ARS') {
-      // En Brasil, los pesos salen de lo que cobra la billetera por cada real
-      if (inBrazil() && pixRate() && R.rates.BRL) return pixRate() * R.rates.BRL;
+      // En Brasil, los pesos salen de pagar con tarjeta y saldar el resumen con dólares oficiales
+      if (inBrazil() && R.oficial > 0) return R.oficial;
       if (R.ars > 0) return R.ars;
     }
     return R.rates[code] ?? null;
-  };
-  // Pesos por real con tarjeta, pagando el resumen con dólares oficiales
-  const cardRate = () => {
-    const brl = perUsd('BRL');
-    return R && R.oficial > 0 && brl ? R.oficial / brl : null;
   };
   const manualFor = (code) => {
     const m = S.manual[code];
@@ -213,11 +208,17 @@
         const v = usd * p;
         amount = fmtAmount(code, v);
         const x = p / ps;
-        const pixLabel = code === 'ARS' && inBrazil() && !manual && pixRate() ? 'Pix · ' : '';
-        sub = '<span>' + pixLabel + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
-        // Pesos con tarjeta, pagando el resumen con dólares: se calcula desde el monto en reales
-        if (code === 'ARS' && inBrazil() && cardRate() && perUsd('BRL')) {
-          extra = '<span class="card-alt">Tarjeta $ ' + fmtAmount('ARS', usd * perUsd('BRL') * cardRate()) + '</span>';
+        const cardLabel = code === 'ARS' && inBrazil() && !manual && R && R.oficial > 0 ? 'Tarjeta · ' : '';
+        const pa = perUsd('ARS');
+        if (code === 'USD' && vis.includes('ARS') && src !== 'ARS' && pa) {
+          // El dólar siempre se muestra contra los pesos
+          sub = '<span>1 USD = ' + fmtRate(pa) + ' ARS</span>';
+        } else {
+          sub = '<span>' + cardLabel + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
+        }
+        // Pesos con Pix en la billetera elegida: se calcula desde el monto en reales
+        if (code === 'ARS' && inBrazil() && pixRate() && perUsd('BRL')) {
+          extra = '<span class="card-alt">Pix $ ' + fmtAmount('ARS', usd * perUsd('BRL') * pixRate()) + '</span>';
         }
       }
       return {
@@ -370,7 +371,7 @@
       const v = perUsd(code);
       const state = m
         ? '<span class="tag-manual">manual' + (m.until ? ' · hoy' : '') + '</span>' + (a ? '<span class="auto">auto: ' + fmtRate(a) + '</span>' : '')
-        : 'Automática' + (code === 'ARS' ? (inBrazil() && pixRate() ? ' · Pix ' + (WALLETS[S.wallet] || S.wallet) : (R && R.ars > 0 ? ' · dólar cripto' : '')) : '');
+        : 'Automática' + (code === 'ARS' ? (inBrazil() && R && R.oficial > 0 ? ' · tarjeta, dólar oficial' : (R && R.ars > 0 ? ' · dólar cripto' : '')) : '');
       return '<button class="rate-row" data-code="' + code + '"><span class="chip">' + code + flagImg(code, 'flag') + '</span>' +
         '<span class="mid"><span class="name">' + c.name + '</span><span class="state">' + state + '</span></span>' +
         '<span class="val">' + (v ? fmtRate(v) : '—') + '</span></button>';
