@@ -46,6 +46,8 @@
     cocos: 'Cocos', prex: 'Prex', personalpay: 'Personal Pay', satoshitango: 'SatoshiTango', dolarapp: 'DolarApp',
     global66: 'Global66', wayni: 'Wayni', caipi: 'Caipi', decrypto: 'Decrypto', saldo: 'Saldo', astropay: 'AstroPay', pluscrypto: 'Plus' };
   const inBrazil = () => place().local === 'BRL';
+  // En el conversor alcanza con la primera palabra (Real, Peso, Dólar): el código y la bandera dicen el resto
+  const shortName = (name) => name.replace(/^Nuevo /, '').split(' ')[0].replace(/^./, (ch) => ch.toUpperCase());
   // Pesos por real pagando con Pix en la billetera elegida (null si no hay dato reciente)
   const pixRate = () => {
     const w = R && R.pix && R.pix[S.wallet];
@@ -189,6 +191,16 @@
     return { vis, src: S.src };
   }
 
+  // Cada monto se achica lo justo para entrar: así la tasa de al lado se lee completa
+  function fitAmounts() {
+    document.querySelectorAll('#rows .amount').forEach((el) => {
+      el.style.fontSize = '';
+      let size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth && size > 15) { size -= 1; el.style.fontSize = size + 'px'; }
+    });
+  }
+  window.addEventListener('resize', () => fitAmounts());
+
   function renderRows() {
     $('resetBtn').hidden = !S.amount;
     const { vis, src } = current();
@@ -210,13 +222,12 @@
         const v = usd * p;
         amount = fmtAmount(code, v);
         const x = p / ps;
-        const cardLabel = code === 'ARS' && inBrazil() && !manual && R && R.oficial > 0 ? 'Tarjeta · ' : '';
         const pa = perUsd('ARS');
         if (code === 'USD' && vis.includes('ARS') && src !== 'ARS' && pa) {
           // El dólar siempre se muestra contra los pesos
           sub = '<span>1 USD = ' + fmtRate(pa) + ' ARS</span>';
         } else {
-          sub = '<span>' + cardLabel + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
+          sub = '<span>' + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
         }
         // Pesos con Pix en la billetera elegida: se calcula desde el monto en reales
         if (code === 'ARS' && inBrazil() && pixRate() && perUsd('BRL')) {
@@ -225,13 +236,13 @@
       }
       return {
         code, active,
-        cls: 'row' + (active ? ' active' : '') + ((c.symbol + amount).length > 12 ? ' long' : ''),
+        cls: 'row' + (active ? ' active' : ''),
         label: c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Estás escribiendo en esta moneda' : '. Tocá para escribir en esta moneda'),
         sub: (manual ? '<span class="tag-manual">manual</span>' : '') + sub,
         right: '<span class="amount' + (active && !S.amount ? ' empty' : '') + '">' + c.symbol + ' ' + amount + (active ? '<span class="caret"></span>' : '') + '</span>' +
           extra,
         chip: '<span class="chip">' + code + flagImg(code, 'flag') + '</span>',
-        name: c.name
+        name: shortName(c.name)
       };
     });
     // Si las filas son las mismas, solo se cambian los textos: las banderas no se vuelven a cargar
@@ -247,6 +258,7 @@
         if (subEl.innerHTML !== d.sub) subEl.innerHTML = d.sub;
         if (rightEl.innerHTML !== d.right) rightEl.innerHTML = d.right;
       });
+      fitAmounts();
       return;
     }
     box.dataset.key = key;
@@ -257,6 +269,7 @@
         '<span class="mid"><span class="name">' + d.name + '</span><span class="sub">' + d.sub + '</span></span>' +
         '<span class="right">' + d.right + '</span></span></div>'
     ).join('');
+    fitAmounts();
   }
 
   function renderHeader() {
