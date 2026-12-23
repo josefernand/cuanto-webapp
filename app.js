@@ -26,7 +26,8 @@
   S.placeList.forEach((p) => {
     if (!S.places[p.id]) { const pre = PLACES.find((x) => x.id === p.id); S.places[p.id] = (pre ? pre.list : ['ARS', 'USD']).filter((c) => c !== p.local).map((code) => ({ code, on: true })); }
   });
-  let R = load(RKEY, null); // { rates, sourceTime, fetchedAt, source, ars, arsTime, arsSource }
+  if (!S.wallet) S.wallet = 'mercadopago';
+  let R = load(RKEY, null); // { rates, sourceTime, fetchedAt, source, ars, arsTime, arsSource, pix, oficial }
   let online = navigator.onLine, refreshing = false, lastError = false;
   const persist = () => save(KEY, S);
 
@@ -38,11 +39,30 @@
   const flagImg = (code, cls) => { const f = flag(code); return f ? '<img class="' + cls + '" src="' + f + '" alt="">' : ''; };
   const norm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+  // Billeteras para pagar con Pix (datos de CriptoYa): nombre que se muestra
+  const WALLETS = { mercadopago: 'Mercado Pago', fiwind: 'Fiwind', belopix: 'Belo', lemoncashpix: 'Lemon', ripiopix: 'Ripio',
+    cocos: 'Cocos', prex: 'Prex', personalpay: 'Personal Pay', satoshitango: 'SatoshiTango', dolarapp: 'DolarApp',
+    global66: 'Global66', wayni: 'Wayni', caipi: 'Caipi', decrypto: 'Decrypto', saldo: 'Saldo', astropay: 'AstroPay', pluscrypto: 'Plus' };
+  const inBrazil = () => place().local === 'BRL';
+  // Pesos por real pagando con Pix en la billetera elegida (null si no hay dato reciente)
+  const pixRate = () => {
+    const w = R && R.pix && R.pix[S.wallet];
+    return w && w.ask > 0 ? w.ask : null;
+  };
   const autoPerUsd = (code) => {
     if (code === 'USD') return 1;
     if (!R || !R.rates) return null;
-    if (code === 'ARS' && R.ars > 0) return R.ars;
+    if (code === 'ARS') {
+      // En Brasil, los pesos salen de lo que cobra la billetera por cada real
+      if (inBrazil() && pixRate() && R.rates.BRL) return pixRate() * R.rates.BRL;
+      if (R.ars > 0) return R.ars;
+    }
     return R.rates[code] ?? null;
+  };
+  // Pesos por real con tarjeta, pagando el resumen con dólares oficiales
+  const cardRate = () => {
+    const brl = perUsd('BRL');
+    return R && R.oficial > 0 && brl ? R.oficial / brl : null;
   };
   const manualFor = (code) => {
     const m = S.manual[code];
@@ -67,12 +87,6 @@
     if (x >= 100) return x.toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: x >= 1000 ? 0 : 1 });
     if (x >= 1) return nf(x, 2);
     return x.toLocaleString('es-AR', { maximumSignificantDigits: 3 });
-  };
-  const compact = (v) => {
-    if (v >= 1e9) return '≈ ' + nf(v / 1e9, 1) + ' mil millones';
-    if (v >= 1e6) return '≈ ' + nf(v / 1e6, v >= 1e8 ? 0 : 1) + ' millones';
-    if (v >= 1000) return '≈ ' + nf(v / 1000, v >= 100000 ? 0 : 1) + ' mil';
-    return '';
   };
   const typedDisplay = (a) => {
     if (!a) return '0';
@@ -130,12 +144,24 @@
     }
     // Peso argentino: dólar cripto (USDT) de CriptoYa, similar a lo que cobran las billeteras con Pix.
     // Respaldo: dólar cripto de dolarapi.com. Si ambos fallan, la tasa general.
-    let ars = null, arsTime = null, arsSource = null;
+    let ars = null, arsTime = null, arsSource = null, oficial = null;
     try {
       const j = await withTimeout('https://criptoya.com/api/dolar', 8000);
       const u = j && j.cripto && j.cripto.usdt;
       if (u && u.ask > 0) { ars = u.ask; arsTime = u.timestamp * 1000; arsSource = 'CriptoYa'; }
+      // Dólar oficial (venta): para calcular cuánto sale pagar el resumen de la tarjeta con dólares
+      if (j && j.oficial && (j.oficial.ask || j.oficial.price) > 0) oficial = j.oficial.ask || j.oficial.price;
     } catch (e) { /* probar respaldo */ }
+    // Pix: pesos por real en cada billetera. Se descartan los datos de más de 3 días.
+    let pix = null;
+    try {
+      const j = await withTimeout('https://criptoya.com/api/pix', 8000);
+      const limit = Date.now() / 1000 - 3 * 86400;
+      Object.keys(j || {}).forEach((k) => {
+        const q = j[k] && j[k]['BRL-ARS'];
+        if (q && q.ask > 0 && q.time > limit) { pix = pix || {}; pix[k] = { ask: q.ask, time: q.time * 1000 }; }
+      });
+    } catch (e) { /* sin Pix: los pesos usan el dólar cripto */ }
     if (!ars) {
       try {
         const list = await withTimeout('https://dolarapi.com/v1/dolares/cripto', 8000);
@@ -146,7 +172,8 @@
     if (got) {
       const keep = !ars && R && typeof R.ars === 'number';
       R = { rates: got.rates, sourceTime: got.time, fetchedAt: Date.now(), source: src,
-        ars: ars || (keep ? R.ars : null), arsTime: ars ? arsTime : (keep ? R.arsTime : null), arsSource: ars ? arsSource : (keep ? R.arsSource : null) };
+        ars: ars || (keep ? R.ars : null), arsTime: ars ? arsTime : (keep ? R.arsTime : null), arsSource: ars ? arsSource : (keep ? R.arsSource : null),
+        pix: pix || (R && R.pix) || null, oficial: oficial || (R && R.oficial) || null };
       save(RKEY, R);
       lastError = false;
       if (manual) toast('Tasas actualizadas');
@@ -176,19 +203,22 @@
       const active = code === src;
       const p = perUsd(code);
       const manual = !!manualFor(code);
-      let amount, compactTxt, sub;
+      let amount, sub, extra = '';
       if (active) {
         amount = typedDisplay(S.amount);
-        compactTxt = compact(n);
         sub = '';
       } else if (usd === null || !p) {
-        amount = '—'; compactTxt = ''; sub = '<span>sin tasa todavía</span>';
+        amount = '—'; sub = '<span>sin tasa todavía</span>';
       } else {
         const v = usd * p;
         amount = fmtAmount(code, v);
-        compactTxt = compact(v);
         const x = p / ps;
-        sub = '<span>' + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
+        const pixLabel = code === 'ARS' && inBrazil() && !manual && pixRate() ? 'Pix · ' : '';
+        sub = '<span>' + pixLabel + (x >= 1 ? '1 ' + src + ' = ' + fmtRate(x) + ' ' + code : '1 ' + code + ' = ' + fmtRate(1 / x) + ' ' + src) + '</span>';
+        // Pesos con tarjeta, pagando el resumen con dólares: se calcula desde el monto en reales
+        if (code === 'ARS' && inBrazil() && cardRate() && perUsd('BRL')) {
+          extra = '<span class="card-alt">Tarjeta $ ' + fmtAmount('ARS', usd * perUsd('BRL') * cardRate()) + '</span>';
+        }
       }
       return {
         code, active,
@@ -196,7 +226,7 @@
         label: c.name + ': ' + c.symbol + ' ' + amount + (active ? '. Estás escribiendo en esta moneda' : '. Tocá para escribir en esta moneda'),
         sub: (manual ? '<span class="tag-manual">manual</span>' : '') + sub,
         right: '<span class="amount' + (active && !S.amount ? ' empty' : '') + '">' + c.symbol + ' ' + amount + (active ? '<span class="caret"></span>' : '') + '</span>' +
-          '<span class="compact">' + compactTxt + '</span>',
+          extra,
         chip: '<span class="chip">' + code + flagImg(code, 'flag') + '</span>',
         name: c.name
       };
@@ -332,6 +362,7 @@
     const btn = $('refreshBtn');
     btn.disabled = refreshing; btn.classList.toggle('spin', refreshing);
 
+    renderWallets();
     $('rateList').innerHTML = rateCodes().map((code) => {
       const c = C[code] || { name: code };
       const m = manualFor(code);
@@ -339,12 +370,22 @@
       const v = perUsd(code);
       const state = m
         ? '<span class="tag-manual">manual' + (m.until ? ' · hoy' : '') + '</span>' + (a ? '<span class="auto">auto: ' + fmtRate(a) + '</span>' : '')
-        : 'Automática' + (code === 'ARS' && R && R.ars > 0 ? ' · dólar cripto' : '');
+        : 'Automática' + (code === 'ARS' ? (inBrazil() && pixRate() ? ' · Pix ' + (WALLETS[S.wallet] || S.wallet) : (R && R.ars > 0 ? ' · dólar cripto' : '')) : '');
       return '<button class="rate-row" data-code="' + code + '"><span class="chip">' + code + flagImg(code, 'flag') + '</span>' +
         '<span class="mid"><span class="name">' + c.name + '</span><span class="state">' + state + '</span></span>' +
         '<span class="val">' + (v ? fmtRate(v) : '—') + '</span></button>';
     }).join('');
   }
+
+  // Billetera para Pix: solo las que tienen cotización reciente, más la elegida
+  function renderWallets() {
+    const ids = Object.keys(WALLETS).filter((k) => (R && R.pix && R.pix[k]) || k === S.wallet)
+      .sort((x, y) => WALLETS[x].localeCompare(WALLETS[y], 'es'));
+    const sel = $('walletSel');
+    const html = ids.map((k) => '<option value="' + k + '"' + (k === S.wallet ? ' selected' : '') + '>' + WALLETS[k] + '</option>').join('');
+    if (sel.innerHTML !== html) sel.innerHTML = html;
+  }
+  $('walletSel').addEventListener('change', (e) => { S.wallet = e.target.value; persist(); render(); });
 
   $('refreshBtn').addEventListener('click', () => refresh(true));
   $('status').addEventListener('click', () => { if (!R && !refreshing) refresh(true); });
