@@ -1,8 +1,9 @@
 // Service worker: guarda la app para usarla sin conexión.
 // Las tasas no pasan por acá: la app las guarda por su cuenta.
-// Archivos de la app: primero la red (para tener siempre la última versión);
-// si no hay conexión o tarda demasiado, lo guardado.
-const VERSION = 'cuanto-v26';
+// Archivos de la app: primero lo guardado (abre al instante, con o sin conexión).
+// Cada publicación cambia VERSION: el navegador baja el service worker nuevo, que guarda
+// todos los archivos juntos, y la app se recarga una vez para usarlos.
+const VERSION = 'cuanto-v27';
 const SHELL = [
   './', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
@@ -40,22 +41,14 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // Archivos de la app: primero lo guardado de esta versión, así abre al instante.
+  // Cuando hay una versión nueva, el service worker nuevo guarda todo junto y la app se recarga sola.
   e.respondWith(caches.open(VERSION).then(async (cache) => {
-    const fromCache = () => cache.match(req, { ignoreSearch: true })
-      .then((hit) => hit || (req.mode === 'navigate' ? cache.match('index.html') : undefined));
-    const net = fetch(req, { cache: 'no-cache' }).then((res) => {
-      if (res && res.ok) cache.put(req, res.clone());
-      return res;
-    });
-    // Si la red tarda más de 4 s (señal mala), se usa lo guardado y la red sigue actualizando el cache.
-    const timeout = new Promise((resolve) => setTimeout(async () => resolve(await fromCache()), 4000));
-    try {
-      const res = await Promise.race([net, timeout]);
-      return res || await net;
-    } catch (err) {
-      const hit = await fromCache();
-      if (hit) return hit;
-      throw err;
-    }
+    const hit = await cache.match(req, { ignoreSearch: true })
+      || (req.mode === 'navigate' ? await cache.match('index.html') : undefined);
+    if (hit) return hit;
+    const res = await fetch(req);
+    if (res && res.ok) cache.put(req, res.clone());
+    return res;
   }));
 });
